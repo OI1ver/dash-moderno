@@ -853,7 +853,54 @@
     search.lastElementChild.hidden=!query||!!matches;
   }
 
-  const moderationPages=new Set(['infractions','appeals','ticket-review','support/qa','staff',
+  function styleCaptures(body){
+    for(const section of body.querySelectorAll(':scope > section')){
+      const header=section.querySelector(':scope > header');
+      const title=header?.querySelector('h3')?.textContent.trim();
+      if(title==='Retention'){
+        mark(section,'vs-retention');
+        if(!header.querySelector('.vs-retention-toggle')){
+          const toggle=document.createElement('button');
+          toggle.type='button';toggle.className='vs-retention-toggle';toggle.textContent='Details';
+          toggle.setAttribute('aria-expanded','false');
+          toggle.onclick=()=>setAttr(toggle,'aria-expanded',toggle.getAttribute('aria-expanded')!=='true');
+          header.append(toggle);
+        }
+      }
+      if(!header)continue;
+      const list=header.nextElementSibling;
+      const cards=[...(list?.children||[])].filter(row=>row.querySelector(':scope > div:first-child > div > a') && row.querySelector(':scope > div:last-child > button'));
+      let tools=header.querySelector('.vs-capture-tools');
+      if(!cards.length){tools?.remove();list?.classList.remove('vs-capture-grid');continue;}
+      mark(section,'vs-captures');mark(list,'vs-capture-grid');
+      if(!tools){
+        tools=document.createElement('div');tools.className='vs-capture-tools';
+        tools.innerHTML='<input type="search" placeholder="Search captures…" aria-label="Search loaded captures"><select aria-label="Filter captures"><option value="">All captures</option><option value="attached">Attached</option><option value="shared">Shared with you</option></select><span role="status"></span>';
+        tools.oninput=tools.onchange=schedule;
+        header.append(tools);
+      }
+      const [input,filter,count]=tools.children;
+      const query=input.value.trim().toLowerCase();
+      let shown=0;
+      for(const row of cards){
+        mark(row,'vs-capture-card');
+        const info=row.firstElementChild;
+        const badges=[...info.firstElementChild.children].map(el=>el.textContent).join(' ');
+        const match=(!query||info.textContent.toLowerCase().includes(query)) &&
+          (!filter.value || (filter.value==='attached'?/\bAttached\b/i:/Shared with you/i).test(badges));
+        row.classList.toggle('vs-capture-filtered',!match);
+        if(match)shown++;
+        for(const button of row.lastElementChild.querySelectorAll('button')){
+          const action=button.textContent.trim().toLowerCase();
+          if(['open','share','delete'].includes(action))setAttr(button,'data-capture-action',action);
+        }
+      }
+      const label=shown?shown+' of '+cards.length:'No matches';
+      if(count.textContent!==label)count.textContent=label;
+    }
+  }
+
+  const moderationPages=new Set(['captures','infractions','appeals','ticket-review','support/qa','staff',
     'all-checks','disclosures','audit-log','game-commands']);
   function styleModeration(main){
     const page=location.pathname.replace(/^\/|\/$/g,'');
@@ -864,6 +911,7 @@
     const heading=shell?.firstElementChild,body=shell?.children[1];
     if(!body||!heading?.querySelector('h1'))return;
     mark(heading,'vs-mod-head');mark(body,'vs-mod-body');
+    if(page==='captures')styleCaptures(body);
     for(const table of body.querySelectorAll('table:has(thead)')){
       if(table.closest('[role=dialog],td'))continue;
       const scroll=table.parentElement;

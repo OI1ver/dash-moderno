@@ -2044,3 +2044,59 @@ html.vs-enabled main.vs-player-reports .vs-reports-queue > [href][data-report-st
     & .vs-mod-table tbody tr {transition:background-color .16s}
   }
 }
+
+/* Evidence captures retain the native links, ownership badges and permitted actions. */
+html.vs-enabled main[data-vs-moderation=captures] {
+  flex:1 1 0%;min-width:0;
+  & .vs-mod-head p {margin:5px 0 0!important;color:var(--mod-muted)!important}
+  & :is(.vs-retention,.vs-captures) {
+    background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;min-width:0;
+    & > header {display:flex!important;gap:10px!important;flex-wrap:wrap;align-items:center!important;justify-content:space-between;
+      padding:0!important;border:0!important;background:none!important}
+    & h3 {margin:0!important;font-size:15px!important}
+  }
+  & .vs-retention {
+    border:1px solid var(--mod-edge)!important;border-radius:16px!important;background:var(--mod-hover)!important;padding:10px 14px;
+    & > header > div:first-child {display:flex;flex:1 1 240px;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+    & h3 {font-size:13px!important;color:var(--mod-accent)!important}
+    & > header > div > div {font-size:12px!important;margin:0!important}
+    & > div {padding:10px 0 0!important}
+    &:has(.vs-retention-toggle[aria-expanded=false]) > div {display:none!important}
+  }
+  & .vs-capture-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:100%;color:var(--mod-muted);font-size:12px}
+  & .vs-capture-tools input {width:210px;flex:1 1 150px;padding-inline:13px!important}
+  & .vs-capture-grid {
+    display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));
+    gap:14px;padding:14px 0 0!important;
+    & > :not(.vs-capture-card) {grid-column:1/-1}
+  }
+  & .vs-capture-card {
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0;gap:14px!important;
+    background:linear-gradient(145deg,var(--mod-panel),color-mix(in srgb,var(--mod-panel) 85%,var(--vs-color-222430)))!important;
+    border:1px solid var(--mod-edge)!important;border-radius:18px!important;padding:16px!important;box-shadow:0 4px 14px #00000008;
+    &.vs-capture-filtered {display:none!important}
+    &:focus-within {border-color:var(--mod-accent)!important}
+    & > div:first-child {flex:1 1 auto!important;gap:7px!important;overflow-wrap:anywhere}
+    & > div:first-child > div:first-child {gap:6px!important}
+    & > div:first-child > div:first-child > a {font-size:13px!important;font-weight:600;color:var(--vs-color-f2f3f8)!important;margin-right:auto}
+    & > div:first-child > div:first-child > span {border-radius:14px!important;font-size:11px!important}
+    & > div:first-child > span[style*="text-overflow"] {
+      white-space:normal!important;overflow:visible!important;font-size:14px!important;line-height:1.45;
+      padding:9px 12px;border-radius:12px;background:var(--vs-color-222430);color:var(--vs-color-f2f3f8);
+    }
+    & > div:first-child > span:last-child {flex-wrap:wrap;margin-top:auto;color:var(--mod-muted)!important;font-size:12px!important}
+    & > div:last-child {gap:8px!important;flex-wrap:wrap;border-top:1px solid var(--mod-edge);padding-top:12px}
+  }
+  & :is(.vs-retention-toggle,[data-capture-action]) {
+    height:33px!important;border-radius:18px!important;padding:0 14px!important;font-size:12px!important;font-weight:500;
+    cursor:pointer;border:1px solid var(--mod-edge)!important;background:var(--mod-panel)!important;color:var(--vs-color-f2f3f8)!important;
+    &:hover {border-color:currentColor!important}
+  }
+  & [data-capture-action=open], & .vs-retention-toggle[aria-expanded=true] {color:var(--mod-accent)!important;background:var(--mod-hover)!important}
+  & [data-capture-action=delete] {margin-left:auto;color:var(--vs-color-ff737a)!important;background:transparent!important}
+  @media(prefers-reduced-motion:no-preference){
+    & .vs-capture-card, & .vs-retention > div {animation:vs-report-arrive .23s ease-out}
+    & :is(.vs-retention-toggle,[data-capture-action]) {transition:border-color .18s,scale .15s}
+    & :is(.vs-retention-toggle,[data-capture-action]):active {scale:.97}
+  }
+}
