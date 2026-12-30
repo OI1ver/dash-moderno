@@ -777,13 +777,13 @@
           if(row.querySelector('button[aria-pressed]'))mark(row,'vs-inf-dates');
         }
       }
-      for(const search of body.querySelectorAll('.vs-mod-toolbar input:is([type=text],[type=search])')){
+      for(const search of body.querySelectorAll('.vs-mod-toolbar input:is(:not([type]),[type=text],[type=search])')){
         mark(search.parentElement,'vs-inf-search');
       }
       for(const table of body.querySelectorAll('.vs-mod-table')){
         const headers=[...table.querySelectorAll('thead tr:first-child > th')];
-        const widths=headers.length===9?[14,15,7,12,10,10,10,12,10]:
-          headers.length===8?[15,17,12,10,11,11,13,11]:null;
+        const widths=headers.length===9?[16,16,6,12,10,10,10,10,10]:
+          headers.length===8?[16,17,12,10,11,11,12,11]:null;
         table.classList.toggle('vs-inf-fit',!!widths);
         if(widths)headers.forEach((th,i)=>{
           const width=widths[i]+'%';
