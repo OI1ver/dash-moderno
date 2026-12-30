@@ -1865,7 +1865,14 @@ html.vs-enabled main.vs-player-reports {
   & .vs-reports-queue {position:static;max-height:48dvh;display:grid!important;gap:8px!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr))!important}
   & .vs-reports-queue > :not([href]) {grid-column:1/-1;padding:0!important}
   & .vs-reports-queue > [href] {margin:0!important;padding:12px!important}
-  & .vs-report-nav:has([aria-expanded=false]) + .vs-reports-columns > .vs-reports-queue {display:none!important}
+  & .vs-report-nav + .vs-reports-columns {
+    grid-template-rows:minmax(0,1fr) auto!important;overflow-anchor:none;
+    & > .vs-reports-queue {min-height:0!important;align-self:stretch!important;align-content:start;scrollbar-gutter:stable}
+  }
+  & .vs-report-nav:has([aria-expanded=false]) + .vs-reports-columns {
+    grid-template-rows:minmax(0,0fr) auto!important;row-gap:0!important;
+    & > .vs-reports-queue {opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-6px)}
+  }
   & .vs-reports-review .vs-report-sheet {gap:14px!important;padding:clamp(14px,2cqi,20px)!important}
 }
 
@@ -1999,5 +2006,41 @@ html.vs-enabled main.vs-player-reports .vs-reports-queue > [href][data-report-st
   &.vs-report-selected {
     background:color-mix(in srgb,var(--review-status) 10%,var(--vs-color-1a1c25))!important;
     box-shadow:inset 4px 0 var(--review-status)!important;
+  }
+}
+
+@keyframes vs-report-arrive {
+  from {opacity:0;translate:0 6px}
+  to {opacity:1;translate:0 0}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html.vs-enabled main.vs-player-reports {
+    --vs-ease:cubic-bezier(.22,.75,.22,1);
+    & .vs-report-nav + .vs-reports-columns {
+      transition:grid-template-rows 330ms var(--vs-ease),row-gap 330ms var(--vs-ease)!important;
+      & > .vs-reports-queue {transition:opacity 220ms ease,transform 280ms var(--vs-ease),visibility 330ms!important}
+    }
+    & .vs-report-nav button:first-child::after {transition:transform 280ms var(--vs-ease)}
+    & .vs-report-nav button:first-child {min-width:145px}
+    & :is(.vs-report-sheet,.vs-reports-queue > [href]) {transition:border-color .24s,background-color .2s,box-shadow .2s!important}
+    & :is(.vs-report-sheet,.vs-reports-queue > [href])::before {transition:background-color .24s}
+    & :is(.vs-review-person,.vs-review-face img,.vs-handler-avatar.vs-loaded,.vs-report-followup-reply,.vs-followup-author + div) {
+      animation:vs-report-arrive .26s var(--vs-ease) both;
+    }
+    & .vs-review-person:last-child {animation-delay:45ms}
+    & .vs-report-followup-reply {animation-delay:70ms}
+    & .vs-report-identity > div > div:nth-child(3) > div > div:nth-child(2) > div {
+      transition:width .45s var(--vs-ease),background-color .25s!important;
+    }
+  }
+  html.vs-enabled main:is(.vs-player-reports,[data-vs-moderation=staff],[data-vs-moderation=infractions]) {
+    & :is(.vs-report-nav button,.vs-report-actions button,.vs-report-claim,.vs-review-name,.vs-report-context-toggle,[role=tab],.vs-mod-body > .vd-cols > button,.vs-inf-dates button) {
+      transition:scale .16s ease,background-color .18s,border-color .18s,color .18s,opacity .18s,box-shadow .18s!important;
+      &:active:not(:disabled) {scale:.97}
+    }
+    & :is(.vs-mod-metrics > div,.vs-mod-body > .vd-cols > button,.vs-mod-body > .vd-cols > section,.vs-mod-panel) {
+      animation:vs-report-arrive .24s ease-out;
+    }
+    & .vs-mod-table tbody tr {transition:background-color .16s}
   }
 }

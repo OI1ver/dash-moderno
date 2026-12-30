@@ -484,6 +484,11 @@
     const key=selected||player;
     if(key && review.dataset.vsReport!==key){
       review.dataset.vsReport=key;
+      if(review.animate && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches){
+        review.vsArrival?.cancel();
+        review.vsArrival=review.animate([{opacity:.55,translate:'0 7px'},{opacity:1,translate:'0 0'}],
+          {duration:230,easing:'cubic-bezier(.2,.75,.3,1)'});
+      }
       review.classList.remove('vs-report-context-open');
       review.querySelector('.vs-report-context-toggle')?.setAttribute('aria-expanded','false');
     }
@@ -1101,7 +1106,25 @@
             toggle.type = 'button'; toggle.className = 'vs-report-context-toggle';
             toggle.textContent = 'Report restrictions'; toggle.setAttribute('aria-expanded','false');
             toggle.addEventListener('click', () => {
+              const panel=review.querySelector('.vs-report-context');
+              const start=panel?.getBoundingClientRect().height;
+              if(panel?.vsSlide){
+                panel.vsSlide.cancel();
+                panel.style.removeProperty('display');
+              }
               const open = review.classList.toggle('vs-report-context-open');
+              if(panel?.animate && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches){
+                const end=panel.getBoundingClientRect().height;
+                if(!open)panel.style.setProperty('display','block','important');
+                panel.vsSlide=panel.animate([
+                  {height:start+'px',opacity:open?0:1,overflow:'hidden'},
+                  {height:end+'px',opacity:open?1:0,overflow:'hidden'}
+                ],{duration:230,easing:'ease-out'});
+                panel.vsSlide.onfinish=()=>{
+                  if(!open)panel.style.removeProperty('display');
+                  panel.vsSlide=null;
+                };
+              }
               toggle.setAttribute('aria-expanded', String(open));
             });
             review.insertBefore(toggle, restrictions);
