@@ -947,10 +947,10 @@ html.vs-enabled main.vs-player-reports .vs-reports-tabs > button[aria-selected=t
 html.vs-enabled main.vs-player-reports .vs-reports-tabs > button[aria-selected=true]::after {content:none}
 html.vs-enabled .vs-player-reports .vs-reports-body {padding:16px 24px 28px!important}
 html.vs-enabled .vs-player-reports .vs-reports-columns {
-  display:grid!important;grid-template-columns:clamp(228px,26%,310px) minmax(0,1fr)!important;align-items:start!important;gap:18px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;gap:12px!important;
 }
 html.vs-enabled .vs-player-reports .vs-reports-queue {
-  position:sticky;top:90px;max-height:calc(100dvh - 112px);overflow:auto!important;scrollbar-width:thin;
+  overflow:auto!important;scrollbar-width:thin;
   border:0!important;background:transparent!important;border-radius:0!important;
 }
 html.vs-enabled .vs-reports-queue > div:first-child:not([href]) {
@@ -1028,8 +1028,6 @@ html.vs-enabled .vs-report-statement a[data-evidence]::before {content:attr(data
 html.vs-enabled .vs-report-statement a[target=_blank]:hover {text-decoration:underline!important}
 html.vs-enabled .vs-reports-columns :is(button,a,[href]):focus-visible {outline:2px solid var(--vs-color-04df76)!important;outline-offset:-2px}
 @media(max-width:950px){
-  html.vs-enabled .vs-player-reports .vs-reports-columns {grid-template-columns:minmax(0,1fr)!important}
-  html.vs-enabled .vs-player-reports .vs-reports-queue {position:static;max-height:30dvh}
   html.vs-enabled .vs-player-reports .vs-reports-body {padding:12px!important}
   html.vs-enabled .vs-reports-review .vs-report-sheet {padding:15px!important}
 }
@@ -1832,7 +1830,7 @@ html.vs-enabled main[data-vs-moderation=staff]:has(.vs-mod-head [role=tablist]) 
   }
 }
 
-/* Switch from split review to a full-width reader based on usable space. */
+/* Keep the collapsible queue above the full-width report at every size. */
 html.vs-enabled main.vs-player-reports {
   flex:1 1 0%!important;min-width:0!important;
   & .vs-reports-head > div:first-child > div:has(h1) {
@@ -1840,8 +1838,6 @@ html.vs-enabled main.vs-player-reports {
   }
   & .vs-reports-head h1 {margin:0!important}
   & .vs-reports-body:has(.vs-reports-columns) {container-type:inline-size;min-width:0}
-  & .vs-report-nav {display:none}
-  & .vs-reports-columns {grid-template-columns:clamp(300px,30%,350px) minmax(0,1fr)!important}
   & .vs-reports-queue > [href] {
     grid-template-columns:minmax(0,1fr) auto!important;gap:9px!important;box-sizing:border-box;
     & > :nth-child(2) {grid-column:1/-1;min-width:0!important;width:100%!important;white-space:nowrap!important}
@@ -1852,30 +1848,25 @@ html.vs-enabled main.vs-player-reports {
   & .vs-report-identity > div > div:nth-child(-n+2) {flex:1 0 100%!important;min-width:0}
   & .vs-report-identity > div > div {min-width:0!important;max-width:100%}
   & .vs-report-actions button {white-space:nowrap}
-}
-@container (max-width: 1030px) {
-  html.vs-enabled main.vs-player-reports {
-    & .vs-reports-columns {grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
-    & .vs-report-nav {
-      display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;
-      color:var(--report-muted);font-size:13px;font-variant-numeric:tabular-nums;
-      & button {
-        display:inline-flex;align-items:center;justify-content:center;height:36px!important;min-width:36px;
-        border:1px solid var(--report-line)!important;border-radius:20px!important;padding:0 9px!important;
-        background:var(--vs-color-1a1c25)!important;color:var(--vs-color-f2f3f8)!important;font-size:18px!important;cursor:pointer;
-      }
-      & button:first-child {margin-right:auto;padding:0 14px!important;gap:10px;font-size:13px!important;font-weight:500}
-      & button:first-child::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
-      & button[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
-      & button:disabled {opacity:.4;cursor:default}
-      & button:is(:hover,:focus-visible,[aria-expanded=true]):enabled {color:var(--vs-color-04df76)!important;border-color:currentColor!important}
+  & .vs-report-nav {
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;
+    color:var(--report-muted);font-size:13px;font-variant-numeric:tabular-nums;
+    & button {
+      display:inline-flex;align-items:center;justify-content:center;height:36px!important;min-width:36px;
+      border:1px solid var(--report-line)!important;border-radius:20px!important;padding:0 9px!important;
+      background:var(--vs-color-1a1c25)!important;color:var(--vs-color-f2f3f8)!important;font-size:18px!important;cursor:pointer;
     }
-    & .vs-reports-queue {position:static;max-height:48dvh;display:grid!important;gap:8px!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr))!important}
-    & .vs-reports-queue > :not([href]) {grid-column:1/-1;padding:0!important}
-    & .vs-reports-queue > [href] {margin:0!important;padding:12px!important}
-    & .vs-report-nav:has([aria-expanded=false]) + .vs-reports-columns > .vs-reports-queue {display:none!important}
-    & .vs-reports-review .vs-report-sheet {gap:14px!important;padding:clamp(14px,2cqi,20px)!important}
+    & button:first-child {margin-right:auto;padding:0 14px!important;gap:10px;font-size:13px!important;font-weight:500}
+    & button:first-child::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+    & button[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+    & button:disabled {opacity:.4;cursor:default}
+    & button:is(:hover,:focus-visible,[aria-expanded=true]):enabled {color:var(--vs-color-04df76)!important;border-color:currentColor!important}
   }
+  & .vs-reports-queue {position:static;max-height:48dvh;display:grid!important;gap:8px!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr))!important}
+  & .vs-reports-queue > :not([href]) {grid-column:1/-1;padding:0!important}
+  & .vs-reports-queue > [href] {margin:0!important;padding:12px!important}
+  & .vs-report-nav:has([aria-expanded=false]) + .vs-reports-columns > .vs-reports-queue {display:none!important}
+  & .vs-reports-review .vs-report-sheet {gap:14px!important;padding:clamp(14px,2cqi,20px)!important}
 }
 
 /* Player report portraits share the ticket flag and preserve native history and actions. */
