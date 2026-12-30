@@ -248,7 +248,7 @@
       const paths={upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',macro:'<path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/>',persona:'<path d="M3 8c4 2 14 2 18 0v6a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7V8Zm4 5h2m6 0h2m-8 4c2 1 4 1 6 0"/>'};
       for(const [kind,label] of [['upload','Upload File'],['macro','Insert Macro'],['persona','Add Persona']]){
         const b=document.createElement('button');b.type='button';b.className='vs-im-glass vs-im-icon';b.dataset.addition=kind;b.dataset.tooltip=label;b.setAttribute('aria-label',label);b.setAttribute('aria-haspopup',kind==='upload'?'dialog':'menu');const icon=document.createElement('span');icon.className='vs-im-action-glyph';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[kind]+'</svg>';b.append(icon);
-        b.onclick=()=>{if(kind==='upload'){reply.querySelector('input[type=file]')?.click();state.additionsOpen=false;state.additionsMenu=null;}else state.additionsMenu=state.additionsMenu===kind?null:kind;schedule();};fan.append(b);
+        b.onclick=()=>{state.composeOpen=true;if(kind==='upload'){reply.querySelector('input[type=file]')?.click();state.additionsOpen=false;state.additionsMenu=null;}else state.additionsMenu=state.additionsMenu===kind?null:kind;schedule();};fan.append(b);
       }
       group.append(trigger,fan,popup);group._vsClose=()=>{restoreSender();state.additionsOpen=false;state.additionsMenu=null;schedule();};
       group.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();group._vsClose();trigger.focus();}else if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){const options=[...(popup.hidden?fan:popup).querySelectorAll('button:not(:disabled)')];if(!options.length)return;e.preventDefault();const index=options.indexOf(document.activeElement);options[e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowUp'?-1:1)+options.length)%options.length].focus();}};
@@ -280,6 +280,53 @@
   }
   document.addEventListener('pointerdown',e=>{for(const g of document.querySelectorAll('.vs-im-additions-open'))if(!g.contains(e.target))g._vsClose?.();});
 
+  // Keep the native editor mounted so minimising preserves drafts and mode.
+  function updateComposePill(reply,wrapper,mode,state){
+    const context=reply.querySelector('.vs-im-composer-context');
+    let pill=reply.querySelector('.vs-compose-pill');
+    if(!pill){
+      pill=document.createElement('button');pill.type='button';pill.className='vs-compose-pill';
+      pill.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7M17 4l3 3M9 15l1-4 8-8a2.1 2.1 0 0 1 3 3l-8 8Z"/></svg>Compose';
+      reply.append(pill);
+      const fold=document.createElement('button');fold.type='button';
+      fold.className='vs-im-glass vs-compose-fold';fold.title='Collapse composer';
+      fold.setAttribute('aria-label',fold.title);
+      fold.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5 5 5-5"/></svg>';
+      context.append(fold);
+      reply.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&!context.inert && !reply.querySelector('[aria-expanded=true]:not(.vs-compose-pill)')){
+          e.preventDefault();e.stopPropagation();fold.click();
+        }
+      });
+    }
+    const fold=context.querySelector('.vs-compose-fold');
+    const open=!!state.composeOpen || !enabled || !wrapper || wrapper===reply;
+    reply.classList.toggle('vs-compose-closed',!open);
+    if(wrapper && wrapper!==reply)wrapper.inert=!open;
+    context.inert=mode.inert=!open;
+    pill.inert=open;
+    setAttr(pill,'aria-expanded',open);
+    pill.onclick=()=>{
+      state.composeOpen=true;
+      updateComposePill(reply,wrapper,mode,state);
+      const field=reply.querySelector('textarea:not([hidden])');
+      (field || context.querySelector('.vs-im-preview-toggle')).focus({preventScroll:true});
+      schedule();
+    };
+    fold.onclick=()=>{
+      state.composeOpen=false;
+      updateComposePill(reply,wrapper,mode,state);
+      pill.focus({preventScroll:true});
+      schedule();
+    };
+  }
+
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('button[aria-label="Reply to this message"]');
+    const pill=button?.closest('.vs-conversation')?.querySelector('.vs-compose-closed .vs-compose-pill');
+    if(pill)pill.click();
+  },true);
+
   function updateComposerContext(reply, state, internal) {
     let bar=reply.querySelector(':scope > .vs-im-composer-context');
     if(!bar){
@@ -296,7 +343,7 @@
     const text='Replying as '+name;if(identity.textContent!==text)identity.textContent=text;
     setAttr(identity,'aria-label',text+' — change sender');
     const controls=reply.querySelector('[aria-label="Write or preview"]');const previewing=[...(controls?.querySelectorAll('button')||[])].some(b=>b.textContent.trim()==='Preview'&&b.getAttribute('aria-pressed')==='true');
-    const preview=bar.lastElementChild;preview.hidden=!controls;preview.disabled=!controls||!!controls.querySelector('button:disabled');setAttr(preview,'aria-pressed',previewing);
+    const preview=bar.querySelector('.vs-im-preview-toggle');preview.hidden=!controls;preview.disabled=!controls||!!controls.querySelector('button:disabled');setAttr(preview,'aria-pressed',previewing);
     const title=previewing?'Back to writing':'Preview';if(preview.textContent!==title)preview.textContent=title;
     reply.classList.toggle('vs-im-previewing',previewing);
     const wrapper=reply.querySelector('.vs-im-native-composer');
@@ -610,6 +657,7 @@
     const title=internal?'Internal note — switch to public reply':'Public reply — switch to internal note';setAttr(mode,'aria-label',title);if(mode.title!==title)mode.title=title;mode.disabled=!publicTab||!noteTab;setAttr(mode,'aria-pressed',internal);
     updateComposerAdditions(reply,actions,state);
     updateComposerContext(reply,state,internal);
+    updateComposePill(reply,nativeWrapper,mode,state);
     if(textarea){const placeholder=internal?'Internal note · only visible to staff':'Public reply';setAttr(textarea,'placeholder',placeholder);}
   }
 

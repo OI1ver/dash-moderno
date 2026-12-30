@@ -1445,3 +1445,52 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
   color:inherit!important;min-height:30px!important;padding:5px 12px!important;font-size:12px!important;
 }
 .vs-enabled .vs-main.vs-imessage .vs-ticket-notice :is(button,a):focus-visible {outline:2px solid var(--vs-im-blue)!important}
+
+/* The glass editor itself grows from the Compose label beside the plus. */
+.vs-compose-pill,.vs-compose-fold {display:none}
+.vs-enabled .vs-main.vs-imessage .vs-im-reply {
+  --vs-compose-width:min(126px,calc(100% - 64px));
+  --vs-compose-ease:cubic-bezier(.22,.78,.24,1);
+}
+.vs-enabled .vs-main.vs-imessage .vs-im-reply > .vs-compose-pill {
+  display:flex!important;position:absolute;bottom:0;left:52px;z-index:3;
+  width:var(--vs-compose-width)!important;align-items:center;justify-content:center;gap:8px;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:0!important;font:600 14px/1 system-ui!important;color:var(--vs-color-f2f3f8)!important;
+  border-radius:22px!important;cursor:pointer;opacity:0;pointer-events:none;
+  transition:opacity .12s,translate .18s!important;translate:8px 0;
+}
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed > .vs-compose-pill {
+  opacity:1;pointer-events:auto;translate:0 0;transition-delay:.15s!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-compose-pill:focus-visible {outline:2px solid var(--vs-im-blue)!important}
+.vs-enabled .vs-main.vs-imessage .vs-im-composer-context .vs-compose-fold {
+  display:grid!important;place-items:center;flex:0 0 28px;padding:0!important;min-width:28px!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-im-preview-toggle[hidden] + .vs-compose-fold {margin-left:auto}
+.vs-enabled .vs-main.vs-imessage .vs-im-reply .vs-im-native-composer {
+  width:100%!important;max-height:65dvh;margin-right:auto!important;flex:none!important;
+  transition:width .36s var(--vs-compose-ease),max-height .32s var(--vs-compose-ease)!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed .vs-im-native-composer {
+  width:min(126px,100%)!important;max-height:44px!important;overflow:hidden!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-im-native-composer > *,
+.vs-enabled .vs-main.vs-imessage .vs-im-composer-context {
+  transition:opacity .16s .13s,translate .25s .1s var(--vs-compose-ease)!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed .vs-im-native-composer > *,
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed .vs-im-composer-context {
+  opacity:0!important;translate:0 6px;transition-delay:0s!important;pointer-events:none!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-im-reply-actions > button:last-child {
+  transition:scale .29s .17s cubic-bezier(.2,1.5,.4,1),opacity .16s .17s,translate .24s .17s!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed .vs-im-reply-actions > button:last-child {
+  scale:.45;translate:0 10px;opacity:0!important;pointer-events:none!important;transition-delay:0s!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed {pointer-events:none}
+.vs-enabled .vs-main.vs-imessage .vs-compose-closed .vs-im-additions {pointer-events:auto}
+@media(prefers-reduced-motion:reduce){
+  html.vs-enabled .vs-main.vs-imessage .vs-im-reply :is(.vs-compose-pill,.vs-im-native-composer,.vs-im-native-composer > *,.vs-im-composer-context,.vs-im-reply-actions > button:last-child) {transition:none!important}
+}
