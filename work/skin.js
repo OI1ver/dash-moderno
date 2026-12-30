@@ -144,7 +144,7 @@
   function updateTicketActions(main,inspector,head,state){
     let group=head.querySelector('.vs-im-action-launcher');
     if(!group){
-      group=document.createElement('div');group.className='vs-im-action-launcher';const old=head.firstElementChild;old.replaceWith(group);
+      group=document.createElement('div');group.className='vs-im-action-launcher';head.prepend(group);
       const trigger=document.createElement('button');trigger.type='button';trigger.className='vs-im-glass vs-im-icon vs-im-action-trigger';trigger.title='Ticket actions';trigger.setAttribute('aria-label','Ticket actions');trigger.append(ticketActionIcon('actions'));
       const fan=document.createElement('div');fan.className='vs-im-action-fan';fan.setAttribute('role','group');fan.setAttribute('aria-label','Ticket actions');
       const pop=document.createElement('div');pop.className='vs-im-action-popover';pop.hidden=true;
@@ -225,7 +225,6 @@
     }},!self&&!change);
     else if(kind==='escalate')item('Escalate ticket…',()=>{done();escalate?.click();},!escalate);
     else if(kind==='close'){const hint=document.createElement('div');hint.className='vs-im-action-menu-hint';hint.textContent='Close this ticket using its existing dashboard action.';pop.append(hint);item('Close ticket',()=>{done();close?.click();},!close).classList.add('vs-im-action-danger');}
-    const tools=item('Conversation tools',()=>{state.tools=!state.tools;done();});tools.classList.add('vs-im-action-tools');
   }
   document.addEventListener('pointerdown',e=>{for(const g of document.querySelectorAll('.vs-im-actions-expanded'))if(!g.contains(e.target))g._vsClose?.();});
 
@@ -242,7 +241,7 @@
     }
     let group=actions.querySelector('.vs-im-additions');
     if(!group){
-      group=document.createElement('div');group.className='vs-im-additions';const old=actions.firstElementChild;old.replaceWith(group);
+      group=document.createElement('div');group.className='vs-im-additions';actions.prepend(group);
       const trigger=messageButton('Composer options','imgPlusIconOpticalCentre',()=>{state.additionsOpen=!state.additionsOpen;state.additionsMenu=null;schedule();});trigger.classList.add('vs-im-additions-trigger');
       const fan=document.createElement('div');fan.className='vs-im-additions-fan';fan.setAttribute('role','group');fan.setAttribute('aria-label','Composer options');
       const popup=document.createElement('div');popup.className='vs-im-action-popover vs-im-additions-popover';popup.hidden=true;
@@ -515,18 +514,53 @@
     schedule();
   });
 
+  // Leave native banners in place so live regions, links and dismissals still work.
+  const noticeSizes = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+  function updateTicketNotices(main,flow,grid){
+    const header=main.querySelector('.vs-ticket-view-head');
+    const candidates=[...flow.children].filter(n=>n!==grid && !n.matches('.vs-ticket-sla,script,style,template'));
+    if(header){
+      for(const node of header.querySelectorAll('[role=alert],[role=note],[role=status],[style*="-soft"]')){
+        if(node.closest('nav,button,a,h1') || node.querySelector('h1,nav') ||
+           node.parentElement.closest('[role=alert],[role=note]'))continue;
+        if(node.matches('[role=alert],[role=note],[role=status]') || /warning|info|danger|error/.test(node.style.background))candidates.push(node);
+      }
+    }
+    const current=new Set(candidates);
+    for(const old of main.querySelectorAll('.vs-ticket-notice')){
+      if(!current.has(old)){
+        noticeSizes?.unobserve(old);
+        old.classList.remove('vs-ticket-notice','vs-notice-warning','vs-notice-danger');
+      }
+    }
+    for(const node of candidates){
+      if(!node.classList.contains('vs-ticket-notice'))noticeSizes?.observe(node);
+      mark(node,'vs-ticket-notice');
+      const tone=node.style.background+' '+(node.dataset.variant||'')+' '+(node.dataset.severity||'');
+      const danger=/danger|error|critical|destructive/i.test(tone);
+      node.classList.toggle('vs-notice-danger',danger);
+      node.classList.toggle('vs-notice-warning',!danger && (node.matches('[role=alert]') ||
+        !!node.querySelector('[role=alert]') || /warning|caution|warn/i.test(tone)));
+    }
+    // Measure only the space taken by banners, independent of scroll position.
+    const body=flow.parentElement;
+    const extra=grid.getBoundingClientRect().top-flow.getBoundingClientRect().top+
+      (header?.getBoundingClientRect().height||0);
+    const height=Math.max(0,extra)+'px';
+    if(body.style.getPropertyValue('--vs-notice-height')!==height)body.style.setProperty('--vs-notice-height',height);
+  }
+
   function modernMessaging(main, conversation, inspector) {
     let state = messageStates.get(conversation);
     if (!state || state.path !== location.pathname) {
       conversation.querySelectorAll(':scope > .vs-im-header').forEach(n => n.remove());
-      state = {path:location.pathname, details:false, tools:false, name:'Requester', avatar:''}; messageStates.set(conversation,state);
+      state = {path:location.pathname, details:false, name:'Requester', avatar:''}; messageStates.set(conversation,state);
     }
     mark(main, 'vs-imessage');
     const openDetails = () => { state.details = !state.details; schedule(); };
     let head = conversation.querySelector(':scope > .vs-im-header');
     if (!head) {
       head = document.createElement('div'); head.className = 'vs-im-header';
-      head.append(messageButton('Conversation tools', 'imgComposeIconOpticalCentre', () => {state.tools=!state.tools;schedule();}));
       const person = document.createElement('div'); person.className='vs-im-person'; person.setAttribute('aria-label','Show requester details');
       const avatar=document.createElement('img');avatar.className='vs-im-avatar';avatar.alt='';avatar.hidden=true;
       const name=document.createElement('button');name.type='button';name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-username';name.append(label,messageIcon('imgRequesterDisclosure'));person.append(avatar,name);
@@ -544,7 +578,7 @@
     updateReportProfiles(main, inspector, head, state);
     supportControls(main,conversation,head,state,inspector);
     const label=head.querySelector('.vs-im-username');if(label.textContent!==state.name)label.textContent=state.name;
-    main.classList.toggle('vs-im-details-open',state.details);main.classList.toggle('vs-im-tools-open',state.tools);
+    main.classList.toggle('vs-im-details-open',state.details);
     setAttr(head.lastElementChild,'aria-expanded',state.details);
     setAttr(head.lastElementChild,'aria-controls','vs-im-inspector');if(inspector.id!=='vs-im-inspector')inspector.id='vs-im-inspector';
     if(conversation.classList.contains('vs-staff-active')){styleStaffChat(conversation);return;}
@@ -566,7 +600,7 @@
     sizeComposer(textarea);
     if(nativeWrapper){for(const child of nativeWrapper.children){if(child.querySelector('select[aria-label="Send as"], select[aria-label="Insert a macro"]'))mark(child,'vs-im-composer-tools');}const footer=nativeWrapper.lastElementChild;mark(footer,'vs-im-composer-footer');const send=[...footer.querySelectorAll('button')].find(b=>/^(Send reply|Add note|Send note|Send|Post note)$/i.test(b.textContent.trim()));mark(send,'vs-im-send');}
     let actions=reply.querySelector(':scope > .vs-im-reply-actions');
-    if(!actions){actions=document.createElement('div');actions.className='vs-im-reply-actions';const plus=messageButton('Attach files','imgPlusIconOpticalCentre',()=>{const native=reply.querySelector('input[type="file"]');if(native)native.click();else{state.tools=true;schedule();}});const mode=messageButton('Switch to internal note','imgPublicIconCentred24Px',()=>{const nativeTabs=[...reply.querySelectorAll('[role="tab"]')];const current=nativeTabs.find(t=>t.getAttribute('aria-selected')==='true');const target=nativeTabs.find(t=>/Internal note/i.test(t.textContent) !== /Internal note/i.test(current?.textContent||''));target?.click();});actions.append(plus,mode);reply.append(actions);}
+    if(!actions){actions=document.createElement('div');actions.className='vs-im-reply-actions';const mode=messageButton('Switch to internal note','imgPublicIconCentred24Px',()=>{const nativeTabs=[...reply.querySelectorAll('[role="tab"]')];const current=nativeTabs.find(t=>t.getAttribute('aria-selected')==='true');const target=nativeTabs.find(t=>/Internal note/i.test(t.textContent) !== /Internal note/i.test(current?.textContent||''));target?.click();});actions.append(mode);reply.append(actions);}
     const internal=noteTab?.getAttribute('aria-selected')==='true';reply.classList.toggle('vs-im-internal',internal);
     const mode=actions.lastElementChild;const desired=internal?'internal':'public';if(mode.dataset.mode!==desired){mode.dataset.mode=desired;mode.replaceChildren(messageIcon(internal?'imgBriefcaseIconCentred24Px':'imgPublicIconCentred24Px'));}
     const title=internal?'Internal note — switch to public reply':'Public reply — switch to internal note';setAttr(mode,'aria-label',title);if(mode.title!==title)mode.title=title;mode.disabled=!publicTab||!noteTab;setAttr(mode,'aria-pressed',internal);
@@ -752,20 +786,15 @@
     const conversation = main.querySelector('[role="tablist"][aria-label="Ticket messages"]')?.closest('section');
     const inspector = main.querySelector('section[aria-label="Ticket details"]');
     main.classList.toggle('vs-ticket-view', !!conversation && !!inspector);
-    if (!conversation || !inspector) main.classList.remove('vs-imessage','vs-im-details-open','vs-im-tools-open');
+    if (!conversation || !inspector) main.classList.remove('vs-imessage','vs-im-details-open');
     if (conversation && inspector) {
       mark(conversation, 'vs-conversation'); mark(inspector, 'vs-ticket-inspector');
       const grid = mark(conversation.parentElement, 'vs-ticket-workspace');
       const flow = mark(grid.parentElement, 'vs-ticket-flow');
       mark(flow?.parentElement, 'vs-ticket-view-body');
       mark(main.querySelector('nav[aria-label="Breadcrumb"]')?.parentElement, 'vs-ticket-view-head');
-      const sla = mark(main.querySelector('[aria-label="Service levels"]'), 'vs-ticket-sla');
-      for (const notice of flow.children) {
-        if (notice !== grid && notice !== sla && (notice.matches('[role=note],[role=alert]') || /var\(--(?:info|warning)-soft\)/.test(notice.style.background))) {
-          mark(notice, 'vs-ticket-notice');
-          notice.classList.toggle('vs-ticket-notice-warning', /warning/.test(notice.style.background));
-        }
-      }
+      mark(main.querySelector('[aria-label="Service levels"]'), 'vs-ticket-sla');
+      updateTicketNotices(main,flow,grid);
       mark(conversation.querySelector('[role=tablist][aria-label="Ticket messages"]').parentElement, 'vs-conversation-tabs');
       mark(conversation.querySelector('[aria-label="Show in the conversation"]'), 'vs-message-filters');
       const list = mark(conversation.querySelector('ol'), 'vs-message-list');

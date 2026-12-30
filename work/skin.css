@@ -409,7 +409,7 @@ html.vs-enabled {color-scheme:dark;--bg:var(--vs-color-101116);--surface:var(--v
 .vs-enabled .vs-conversation [role=tablist][aria-label="Ticket messages"] {display:flex!important;gap:28px!important;flex-wrap:wrap!important}
 .vs-enabled .vs-conversation [role=tablist][aria-label="Ticket messages"] > [role=tab] {flex:0 0 auto!important;min-width:0!important;padding:8px 0 14px!important}
 .vs-enabled .vs-ticket-view :is(.vs-ticket-notice,.vs-ticket-channel-notice) {background:var(--vs-color-1a1c25)!important;border:1px solid var(--vs-color-2d303d)!important;border-left:3px solid var(--vs-color-70788f)!important;border-radius:14px!important;padding:12px 16px!important;color:var(--vs-color-b6bac9)!important;font-size:12px!important;line-height:1.5!important;box-shadow:none!important}
-.vs-enabled .vs-ticket-view .vs-ticket-notice-warning {border-left-color:var(--vs-color-d6aa51)!important}
+
 .vs-enabled .vs-message-group {padding:0 8px!important;box-sizing:border-box!important;overflow:visible!important}
 .vs-enabled .vs-message-bubble,.vs-enabled .vs-message-piece {position:relative!important;isolation:isolate;border-radius:22px!important;padding:12px 16px!important;overflow:visible!important;width:fit-content!important;max-width:100%!important;box-sizing:border-box!important}
 .vs-enabled .vs-message-out .vs-message-bubble,.vs-enabled .vs-message-out .vs-message-piece {border-radius:22px!important}
@@ -982,12 +982,12 @@ html.vs-enabled.light .vs-main.vs-imessage {--vs-im-glass:linear-gradient(165deg
 .vs-enabled .vs-main.vs-imessage .vs-ticket-view-head {display:none!important}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-view-body {padding:10px 20px 16px!important}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-flow {gap:10px!important}
-.vs-enabled .vs-main.vs-imessage .vs-ticket-flow > :not(.vs-ticket-workspace) {display:none!important}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-flow > .vs-ticket-sla {display:none!important}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-workspace {grid-template-columns:minmax(0,1fr)!important;gap:20px!important;position:relative}
 .vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-workspace {grid-template-columns:minmax(0,1fr) 320px!important}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-inspector {display:none!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-inspector {display:flex!important;max-height:calc(100dvh - 104px)!important;height:calc(100dvh - 104px)!important;box-sizing:border-box;background:var(--vs-im-glass)!important;backdrop-filter:blur(20px);border:1px solid var(--vs-im-edge)!important;border-radius:20px!important}
-.vs-enabled .vs-main.vs-imessage .vs-conversation {display:flex!important;flex-direction:column!important;height:calc(100dvh - 104px)!important;min-height:440px!important;gap:8px!important;position:relative}
+.vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-inspector {display:flex!important;max-height:calc(100dvh - 104px - var(--vs-notice-height,0px))!important;height:calc(100dvh - 104px - var(--vs-notice-height,0px))!important;box-sizing:border-box;background:var(--vs-im-glass)!important;backdrop-filter:blur(20px);border:1px solid var(--vs-im-edge)!important;border-radius:20px!important}
+.vs-enabled .vs-main.vs-imessage .vs-conversation {display:flex!important;flex-direction:column!important;height:calc(100dvh - 104px - var(--vs-notice-height,0px))!important;min-height:340px!important;gap:8px!important;position:relative}
 .vs-enabled .vs-main.vs-imessage .vs-conversation-tabs,.vs-enabled .vs-main.vs-imessage .vs-message-filters {display:none!important}
 .vs-enabled .vs-main.vs-imessage .vs-im-header {display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:start;flex:0 0 126px;padding:8px 0;box-sizing:border-box}
 .vs-enabled .vs-main.vs-imessage .vs-im-glass {background:var(--vs-im-glass)!important;border:1px solid var(--vs-im-edge)!important;box-shadow:0 2px 8px #00000029!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--vs-color-f2f3f8)!important;box-sizing:border-box!important}
@@ -1029,13 +1029,7 @@ html.vs-enabled.light .vs-main.vs-imessage {--vs-im-glass:linear-gradient(165deg
 .vs-enabled .vs-main.vs-imessage .vs-im-send {display:inline-flex!important;align-items:center!important;justify-content:center!important;height:34px!important;min-height:34px!important;width:34px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--vs-im-blue)!important;color:white!important;font-size:0!important;gap:0!important}
 .vs-enabled .vs-main.vs-imessage .vs-im-send > [role=presentation] {width:18px!important;height:18px!important;margin:0!important}
 .vs-enabled .vs-main.vs-imessage .vs-im-internal .vs-im-native-composer,.vs-enabled .vs-main.vs-imessage .vs-im-internal .vs-im-reply-actions > :last-child {border-color:#d5a65f55!important;background:linear-gradient(165deg,#57442d88,#332b2388)!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-ticket-view-head {display:block!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-ticket-flow > :not(.vs-ticket-workspace) {display:flex!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-conversation-tabs,.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-message-filters {display:flex!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-im-composer-tools {display:flex!important;position:static!important;padding:8px!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-im-composer-footer > :not(.vs-im-send) {display:initial!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-conversation {height:calc(100dvh - 330px)!important;min-height:480px!important}
-@media(max-width:950px){.vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-workspace{grid-template-columns:minmax(0,1fr)!important}.vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-inspector{position:absolute!important;right:0;top:65px;width:min(320px,100%)!important;z-index:20;height:calc(100dvh - 190px)!important;box-shadow:0 8px 40px #0006!important}.vs-enabled .vs-main.vs-imessage .vs-message-group{max-width:88%!important}}
+@media(max-width:950px){.vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-workspace{grid-template-columns:minmax(0,1fr)!important}.vs-enabled .vs-main.vs-imessage.vs-im-details-open .vs-ticket-inspector{position:absolute!important;right:0;top:65px;width:min(320px,100%)!important;z-index:20;height:calc(100dvh - 190px - var(--vs-notice-height,0px))!important;box-shadow:0 8px 40px #0006!important}.vs-enabled .vs-main.vs-imessage .vs-message-group{max-width:88%!important}}
 @media(max-width:600px){.vs-enabled .vs-main.vs-imessage .vs-ticket-view-body{padding:8px 12px 16px!important}.vs-enabled .vs-main.vs-imessage .vs-message-scroll{padding-left:8px!important;padding-right:8px!important}}
 
 .vs-enabled .vs-main.vs-imessage .vs-im-editor textarea {font-family:inherit!important}
@@ -1063,7 +1057,6 @@ html.vs-enabled.light .vs-main.vs-imessage .vs-im-internal .vs-im-reply-actions 
 html.vs-enabled.light .vs-main.vs-imessage .vs-im-internal .vs-im-editor textarea {color:#513b17!important}
 html.vs-enabled.light .vs-main.vs-imessage .vs-im-internal .vs-im-editor textarea::placeholder {color:#896523!important;opacity:1!important}
 html.vs-enabled.light .vs-main.vs-imessage .vs-im-internal .vs-im-reply-actions > :last-child img {filter:brightness(0) saturate(100%) invert(34%) sepia(37%) saturate(697%) hue-rotate(359deg) brightness(95%) contrast(92%)}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-im-composer-footer {position:static!important;right:auto!important;bottom:auto!important;height:auto!important;min-height:34px!important;padding:8px!important;gap:6px!important}
 
 /* 288-degree SLA arc with an open gap below the requester avatar. */
 .vs-enabled .vs-main.vs-imessage .vs-im-avatar-sla {position:relative;display:grid;place-items:center;width:68px;height:68px;flex:none;isolation:isolate;--vs-sla-colour:#3295ff}
@@ -1138,8 +1131,6 @@ html.vs-enabled.light .vs-main.vs-imessage .vs-im-internal .vs-im-reply-actions 
 .vs-enabled .vs-main.vs-imessage:has(.vs-im-report-header) .vs-message-scroll {
   padding-top:156px!important;scroll-padding-top:156px;
 }
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-conversation {padding-top:144px!important}
-.vs-enabled .vs-main.vs-imessage.vs-im-tools-open .vs-message-scroll {padding-top:12px!important}
 
 /* Report identity tint, coordinated with the dashboard's light and dark themes. */
 .vs-enabled .vs-main.vs-imessage .vs-im-reported .vs-im-name {
@@ -1200,7 +1191,6 @@ html.vs-enabled.light .vs-main.vs-imessage .vs-im-reported .vs-im-name {
 .vs-enabled .vs-main.vs-imessage .vs-im-action-menu-item:disabled {opacity:.4;cursor:default}
 .vs-enabled .vs-main.vs-imessage .vs-im-action-menu-hint {padding:4px 10px 10px;color:var(--vs-color-979bad);font-size:12px}
 .vs-enabled .vs-main.vs-imessage .vs-im-action-danger {color:var(--vs-color-ff737a)!important}
-.vs-enabled .vs-main.vs-imessage .vs-im-action-tools {border-top:1px solid var(--vs-im-edge)!important;border-radius:0!important;margin-top:6px;font-size:11px!important;color:var(--vs-color-979bad)!important}
 @media(max-width:650px){.vs-enabled .vs-main.vs-imessage .vs-im-action-fan{gap:6px;left:48px}.vs-enabled .vs-main.vs-imessage .vs-im-action-fan>button{width:38px!important;height:38px!important;min-width:38px!important}.vs-enabled .vs-main.vs-imessage .vs-im-action-popover{left:0;width:min(240px,70vw)}}
 @media(prefers-reduced-motion:reduce){.vs-enabled .vs-main.vs-imessage .vs-im-action-fan>button{transition:none!important;transition-delay:0s!important}.vs-enabled .vs-main.vs-imessage .vs-im-action-trigger .vs-im-action-glyph{transition:none!important}}
 .vs-enabled [role=dialog]:has(#as-person) {background:var(--vs-color-1a1c25f2)!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--vs-color-ffffff20)!important;border-radius:20px!important;box-shadow:0 12px 48px #0004!important}
@@ -1394,17 +1384,17 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 .vs-enabled .vs-main.vs-imessage .vs-neighbours button svg {display:block!important;margin:0!important}
 
 /* Extend the scroll viewport to the window edge, keeping the glass inset. */
-.vs-enabled .vs-main.vs-imessage:not(.vs-im-tools-open) .vs-ticket-view-body:has(.vs-conversation:not(.vs-staff-active) .vs-im-reply) {
+.vs-enabled .vs-main.vs-imessage .vs-ticket-view-body:has(.vs-conversation:not(.vs-staff-active) .vs-im-reply) {
   --vs-thread-top:86px; /* 76px dashboard header plus 10px top padding */
   padding-bottom:0!important;
 }
 @media(max-width:600px){
-  .vs-enabled .vs-main.vs-imessage:not(.vs-im-tools-open) .vs-ticket-view-body:has(.vs-conversation:not(.vs-staff-active) .vs-im-reply) {
+  .vs-enabled .vs-main.vs-imessage .vs-ticket-view-body:has(.vs-conversation:not(.vs-staff-active) .vs-im-reply) {
     --vs-thread-top:84px;
   }
 }
-.vs-enabled .vs-main.vs-imessage:not(.vs-im-tools-open) .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) {
-  height:calc(100dvh - var(--vs-thread-top,86px))!important;
+.vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) {
+  height:calc(100dvh - var(--vs-thread-top,86px) - var(--vs-notice-height,0px))!important;
   --vs-reply-inset:calc(104px - var(--vs-thread-top,86px));
   box-sizing:border-box;
 }
@@ -1426,3 +1416,32 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 .vs-enabled .vs-main.vs-imessage .vs-im-action-fan > button[hidden] {display:none!important}
 .vs-enabled .vs-main.vs-imessage .vs-im-action-fan > .vs-filtered {color:var(--vs-im-blue)!important;border-color:var(--vs-im-blue)!important}
 .vs-enabled .vs-main.vs-imessage .vs-im-action-menu-item[role=menuitemcheckbox][aria-checked=false]::after {content:'○';color:var(--vs-color-979bad)}
+
+/* Preserve only the notice branches of the native ticket heading. */
+.vs-enabled .vs-main.vs-imessage .vs-ticket-view-head:has(.vs-ticket-notice:not([hidden])) {
+  display:grid!important;padding:8px 20px 0!important;gap:8px!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-view-head :has(.vs-ticket-notice):not(.vs-ticket-notice) {
+  display:contents!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-view-head :not(.vs-ticket-notice,.vs-ticket-notice *,:has(.vs-ticket-notice)) {
+  display:none!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-flow {display:flex!important;flex-direction:column!important}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice:not([hidden],:empty) {
+  --vs-accent:#459aff;
+  background:var(--vs-im-glass)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--vs-im-edge)!important;border-inline-start:3px solid var(--vs-accent)!important;
+  border-radius:16px!important;color:var(--vs-color-f2f3f8)!important;box-sizing:border-box;
+  padding:10px 14px!important;margin:0!important;flex:none;flex-wrap:wrap;align-items:center;
+  gap:8px 12px!important;overflow-wrap:anywhere;font-size:13px!important;line-height:1.45!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice.vs-notice-warning:not([hidden]) {--vs-accent:#e5a538}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice.vs-notice-danger:not([hidden]) {--vs-accent:#ef5366}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice:is([hidden],:empty) {display:none!important}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice a {color:inherit!important;text-decoration:underline!important}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice button {
+  border-radius:18px!important;border:1px solid var(--vs-im-edge)!important;background:var(--vs-im-glass)!important;
+  color:inherit!important;min-height:30px!important;padding:5px 12px!important;font-size:12px!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice :is(button,a):focus-visible {outline:2px solid var(--vs-im-blue)!important}
