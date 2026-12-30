@@ -351,6 +351,47 @@
     if(wrapper)for(const child of wrapper.children){if(child.style.position==='relative'&&!child.classList.contains('vs-im-composer-footer'))mark(child,'vs-im-editor');}
   }
 
+  function updateReportQueue(columns,review){
+    const rows=[...columns.firstElementChild.querySelectorAll(':scope > [href]')];
+    const identity=review?.firstElementChild;
+    const reference=node=>node?.textContent.match(/[A-Z0-9]+\/R\/\d+\/\d+/i)?.[0];
+    const selected=reference(identity);
+    const player=identity?.querySelector('a[href^="/lookup/"]')?.textContent.trim();
+    const matches=rows.filter(row=>row.querySelector('strong')?.textContent.trim()===player);
+    for(const row of rows){
+      const ref=reference(row);
+      const current=!!review && (selected && ref ? selected===ref :
+        row.matches('[aria-current=page],[aria-selected=true]') || (matches.length===1 && row===matches[0]));
+      row.classList.toggle('vs-report-selected',current);
+      const deadline=row.children[1];
+      if(deadline)deadline.classList.toggle('vs-report-due',/SLA|left|overdue|breached/i.test(deadline.textContent));
+      const claim=[...row.querySelectorAll('button')].find(b=>/^Claim( report)?$/i.test(b.textContent.trim()));
+      mark(claim,'vs-report-claim');
+      const meta=row.firstElementChild?.lastElementChild?.lastElementChild;
+      if(meta?.matches('span') && !meta.children.length && /^\s*·/.test(meta.textContent)){
+        setAttr(meta,'data-summary',meta.textContent.replace(/^\s*·\s*/,''));
+      }else meta?.removeAttribute('data-summary');
+    }
+    if(!review)return;
+    const key=selected||player;
+    if(key && review.dataset.vsReport!==key){
+      review.dataset.vsReport=key;
+      review.classList.remove('vs-report-context-open');
+      review.querySelector('.vs-report-context-toggle')?.setAttribute('aria-expanded','false');
+    }
+    for(const b of review.querySelectorAll('.vs-report-actions button')){
+      b.classList.toggle('vs-report-claim',/^Claim( report)?$/i.test(b.textContent.trim()));
+    }
+    const links=review.querySelectorAll('.vs-report-statement a[target="_blank"]');
+    links.forEach((link,i)=>{
+      if(!/^https?:\/\//i.test(link.textContent.trim()) || !/^https?:$/.test(link.protocol)){
+        link.removeAttribute('data-evidence');return;
+      }
+      const host=link.host.replace(/^www\./,'');
+      setAttr(link,'data-evidence','Evidence '+(i+1)+' · '+host+' ↗');
+    });
+  }
+
   function updateServerFilters(main,grid){
     if(!grid)return;
     let bar=main.querySelector('.vs-server-filters');
@@ -811,20 +852,23 @@
       mark(columns?.firstElementChild, 'vs-reports-queue');
       mark(columns?.children[1], 'vs-reports-review');
       const review = columns?.children[1]?.firstElementChild;
-      if (review?.querySelector('a[href^="/lookup/"]')) {
-        mark(columns, 'vs-reports-populated');
+      const populated=!!review?.querySelector('a[href^="/lookup/"]');
+      columns?.classList.toggle('vs-reports-populated',populated);
+      if (populated) {
         mark(review, 'vs-report-sheet');
         mark(review.children[0], 'vs-report-identity');
         mark(review.children[1], 'vs-report-actions');
         mark(review.children[2], 'vs-report-statement');
+        updateReportQueue(columns,review);
         const restrictions = [...review.querySelectorAll('section')].find(n => n.querySelector('h3')?.textContent.trim() === 'Report restrictions');
+        if (!restrictions)review.querySelector('.vs-report-context-toggle')?.remove();
         if (restrictions) {
           mark(restrictions, 'vs-report-context');
           let toggle = review.querySelector('.vs-report-context-toggle');
           if (!toggle) {
             toggle = document.createElement('button');
             toggle.type = 'button'; toggle.className = 'vs-report-context-toggle';
-            toggle.textContent = 'Reporter context'; toggle.setAttribute('aria-expanded','false');
+            toggle.textContent = 'Report restrictions'; toggle.setAttribute('aria-expanded','false');
             toggle.addEventListener('click', () => {
               const open = review.classList.toggle('vs-report-context-open');
               toggle.setAttribute('aria-expanded', String(open));
@@ -832,7 +876,7 @@
             review.insertBefore(toggle, restrictions);
           }
         }
-      }
+      }else if(columns?.firstElementChild)updateReportQueue(columns,null);
 
     }
     const conversation = main.querySelector('[role="tablist"][aria-label="Ticket messages"]')?.closest('section');
