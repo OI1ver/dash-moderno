@@ -530,7 +530,7 @@
     for(const old of main.querySelectorAll('.vs-ticket-notice')){
       if(!current.has(old)){
         noticeSizes?.unobserve(old);
-        old.classList.remove('vs-ticket-notice','vs-notice-warning','vs-notice-danger');
+        old.classList.remove('vs-ticket-notice','vs-notice-warning','vs-notice-danger','vs-discord-info');
       }
     }
     for(const node of candidates){
@@ -541,6 +541,10 @@
       node.classList.toggle('vs-notice-danger',danger);
       node.classList.toggle('vs-notice-warning',!danger && (node.matches('[role=alert]') ||
         !!node.querySelector('[role=alert]') || /warning|caution|warn/i.test(tone)));
+      const discordInfo=/^Discord[-‑–]to[-‑–]Discord ticket\b/i.test(node.textContent.trim());
+      node.classList.toggle('vs-discord-info',discordInfo &&
+        !node.matches('.vs-notice-warning,.vs-notice-danger') &&
+        !node.querySelector('button,a[href],input,select,[role=button]'));
     }
     // Measure only the space taken by banners, independent of scroll position.
     const body=flow.parentElement;

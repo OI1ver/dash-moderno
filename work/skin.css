@@ -1418,7 +1418,7 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 .vs-enabled .vs-main.vs-imessage .vs-im-action-menu-item[role=menuitemcheckbox][aria-checked=false]::after {content:'○';color:var(--vs-color-979bad)}
 
 /* Preserve only the notice branches of the native ticket heading. */
-.vs-enabled .vs-main.vs-imessage .vs-ticket-view-head:has(.vs-ticket-notice:not([hidden])) {
+.vs-enabled .vs-main.vs-imessage .vs-ticket-view-head:has(.vs-ticket-notice:not([hidden],.vs-discord-info)) {
   display:grid!important;padding:8px 20px 0!important;gap:8px!important;
 }
 .vs-enabled .vs-main.vs-imessage .vs-ticket-view-head :has(.vs-ticket-notice):not(.vs-ticket-notice) {
@@ -1438,7 +1438,7 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 }
 .vs-enabled .vs-main.vs-imessage .vs-ticket-notice.vs-notice-warning:not([hidden]) {--vs-accent:#e5a538}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-notice.vs-notice-danger:not([hidden]) {--vs-accent:#ef5366}
-.vs-enabled .vs-main.vs-imessage .vs-ticket-notice:is([hidden],:empty) {display:none!important}
+.vs-enabled .vs-main.vs-imessage .vs-ticket-notice:is([hidden],:empty,.vs-discord-info) {display:none!important}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-notice a {color:inherit!important;text-decoration:underline!important}
 .vs-enabled .vs-main.vs-imessage .vs-ticket-notice button {
   border-radius:18px!important;border:1px solid var(--vs-im-edge)!important;background:var(--vs-im-glass)!important;
