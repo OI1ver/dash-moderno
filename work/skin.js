@@ -134,6 +134,7 @@
 
   const ticketActionPaths={
     actions:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    filters:'<path d="M3 5h18l-7 8v5l-4 2v-7Z"/>',
     assign:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 12 0v2m2-8 2 2 4-4"/>',
     priority:'<path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
     escalate:'<path d="m7 10 5-5 5 5M12 5v14M5 21h14"/>',
@@ -148,7 +149,7 @@
       const fan=document.createElement('div');fan.className='vs-im-action-fan';fan.setAttribute('role','group');fan.setAttribute('aria-label','Ticket actions');
       const pop=document.createElement('div');pop.className='vs-im-action-popover';pop.hidden=true;
       trigger.onclick=()=>{state.actionsOpen=!state.actionsOpen;state.actionMenu=null;schedule();};
-      for(const [kind,label] of [['assign','Assign to me'],['priority','Set priority'],['escalate','Escalate'],['close','Close ticket']]){const b=document.createElement('button');b.type='button';b.className='vs-im-glass vs-im-icon';b.dataset.action=kind;b.setAttribute('aria-label',label);b.title=label;b.append(ticketActionIcon(kind));b.onclick=()=>{state.actionMenu=state.actionMenu===kind?null:kind;const tab=[...inspector.querySelectorAll('[role=tab]')].find(t=>/^Details$/i.test(t.textContent.trim()));if(tab?.getAttribute('aria-selected')!=='true')tab?.click();schedule();};fan.append(b);}
+      for(const [kind,label] of [['assign','Assign to me'],['priority','Set priority'],['escalate','Escalate'],['filters','Filters'],['close','Close ticket']]){const b=document.createElement('button');b.type='button';b.className='vs-im-glass vs-im-icon';b.dataset.action=kind;b.setAttribute('aria-label',label);b.title=label;b.append(ticketActionIcon(kind));b.onclick=()=>{state.actionMenu=state.actionMenu===kind?null:kind;if(kind==='filters'){schedule();return;}const tab=[...inspector.querySelectorAll('[role=tab]')].find(t=>/^Details$/i.test(t.textContent.trim()));if(tab?.getAttribute('aria-selected')!=='true')tab?.click();schedule();};fan.append(b);}
       group.append(trigger,fan,pop);group._vsClose=()=>{state.actionsOpen=false;state.actionMenu=null;schedule();};
       group.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();group._vsClose();trigger.focus();}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)&&pop.contains(e.target)){const items=[...pop.querySelectorAll('button:not(:disabled)')];if(!items.length)return;e.preventDefault();const at=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowUp'?-1:1)+items.length)%items.length].focus();}};
     }
@@ -163,7 +164,7 @@
     const assignee=[...inspector.querySelectorAll('div')].find(n=>n.firstElementChild?.textContent.trim()==='Assignee');
     if(assignee&&mine)state.assignedToMe=[...assignee.querySelectorAll('span,a')].some(n=>n.childElementCount===0&&n.textContent.trim()===mine);
     for(const b of fan.children){
-      const key=b.dataset.action;const label=key==='assign'?(state.assignedToMe?'Assigned':'Assign to me'):key==='priority'?'Priority':key==='escalate'?'Escalate':'Close';
+      const key=b.dataset.action;const label=key==='assign'?(state.assignedToMe?'Assigned':'Assign to me'):key==='priority'?'Priority':key==='escalate'?'Escalate':key==='filters'?'Filters':'Close';
       setAttr(b,'data-tooltip',label);setAttr(b,'aria-label',label);b.removeAttribute('title');
       if(key==='priority'){
         const level=state.actionPriority||'none';setAttr(b,'data-priority',level);
@@ -175,8 +176,42 @@
       }
     }
 
-    for(const b of fan.children){const kind=b.dataset.action;const available=kind==='assign'?!!(self||change):kind==='priority'?!!priority&&!priority.disabled:kind==='escalate'?!!escalate||!!team&&!team.disabled:!!close;b.disabled=onDetails&&!available || kind==='assign'&&!!state.assignedToMe;setAttr(b,'aria-expanded',state.actionMenu===kind);}
+    const filters=[...head.parentElement.querySelectorAll('.vs-message-filters button[aria-pressed]')];
+    if(!filters.length && state.actionMenu==='filters')state.actionMenu=null;
+    for(const b of fan.children){
+      const kind=b.dataset.action;
+      if(kind==='filters'){
+        b.hidden=!filters.length;
+        b.classList.toggle('vs-filtered',filters.some(f=>f.getAttribute('aria-pressed')==='false'));
+      }else{
+        const available=kind==='assign'?!!(self||change):kind==='priority'?!!priority&&!priority.disabled:kind==='escalate'?!!escalate||!!team&&!team.disabled:!!close;
+        b.disabled=onDetails&&!available || kind==='assign'&&!!state.assignedToMe;
+      }
+      setAttr(b,'aria-expanded',state.actionMenu===kind);
+    }
     const kind=state.actionsOpen?state.actionMenu:null;pop.hidden=!kind;if(!kind){pop.dataset.signature='';return;}
+    if(kind==='filters'){
+      // Keep focus in the menu when the native buttons change or remount.
+      if(pop.dataset.signature!=='filters' || pop.childElementCount!==filters.length+1){
+        pop.dataset.signature='filters';
+        pop.setAttribute('role','menu');setAttr(pop,'aria-label','Conversation filters');
+        const title=document.createElement('div');title.className='vs-im-action-menu-title';
+        title.textContent='Show in conversation';pop.replaceChildren(title);
+        for(const filter of filters){
+          const row=document.createElement('button');row.type='button';
+          row.className='vs-im-action-menu-item';row.setAttribute('role','menuitemcheckbox');
+          pop.append(row);
+        }
+      }
+      filters.forEach((filter,index)=>{
+        const row=pop.children[index+1];
+        put(row,filter.textContent.trim()||filter.getAttribute('aria-label')||'');
+        setAttr(row,'aria-checked',filter.getAttribute('aria-pressed'));
+        row.disabled=filter.disabled||filter.getAttribute('aria-disabled')==='true';
+        row.onclick=()=>{if(filter.isConnected)filter.click();};
+      });
+      return;
+    }
     const select=kind==='priority'?priority:kind==='escalate'&&!escalate?team:null;
     const sig=JSON.stringify([kind,onDetails,select?[...select.options].map(o=>[o.value,o.text,o.disabled,o.selected]):null,!!self,!!change,!!close,!!escalate]);if(pop.dataset.signature===sig)return;pop.dataset.signature=sig;pop.replaceChildren();
     const title=document.createElement('div');title.className='vs-im-action-menu-title';title.textContent={assign:'Assign to me',priority:'Set priority',escalate:'Escalate to team',close:'Close ticket'}[kind];pop.append(title);pop.setAttribute('role','menu');pop.setAttribute('aria-label',title.textContent);
