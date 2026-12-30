@@ -1964,3 +1964,37 @@ html.vs-enabled .vs-report-identity .vs-handler-avatar {
 }
 html.vs-enabled .vs-report-identity .vs-handler-avatar.vs-loaded {display:block}
 html.vs-enabled .vs-report-identity div:has(> .vs-handler-avatar.vs-loaded) > span[role=presentation] {display:none!important}
+
+/* Lead with the answer so a long staff template cannot bury it. */
+html.vs-enabled .vs-report-followup-entry {
+  min-width:0;overflow-wrap:anywhere;
+  & > .vs-report-followup-reply {
+    order:-1;--reply-ink:var(--info-fg,#398afa);
+    background:color-mix(in srgb,var(--reply-ink) 9%,var(--vs-color-1a1c25))!important;
+    border:1px solid color-mix(in srgb,var(--reply-ink) 32%,transparent)!important;
+    border-left:4px solid var(--reply-ink)!important;padding:14px 16px!important;
+    margin:0 0 4px!important;min-width:0;max-width:100%;box-sizing:border-box;
+    font-size:14px!important;line-height:1.55!important;overflow-wrap:anywhere!important;
+    & > :first-child {color:var(--reply-ink)!important;font-size:12px!important;font-weight:600!important;margin-bottom:6px!important}
+    & > :not(:first-child) {font-size:14px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;color:var(--vs-color-f2f3f8)!important}
+  }
+  &:has(> .vs-report-followup-reply) > :first-child:not(.vs-report-followup-reply)::before {
+    content:'Original request';display:block;font-size:12px;font-weight:600;color:var(--report-muted);margin-bottom:3px;
+  }
+}
+html.vs-enabled main.vs-player-reports .vs-reports-queue > [href][data-report-status] {
+  position:relative!important;border:2px solid var(--review-status)!important;
+  padding-top:30px!important;box-shadow:none!important;
+  &::before {
+    content:attr(data-report-status);position:absolute;top:-1px;right:-1px;
+    background:var(--review-status);color:white;border-radius:0 14px 0 10px;
+    padding:5px 12px;font-size:11px;font-weight:500;line-height:1.3;text-transform:uppercase;pointer-events:none;
+  }
+  & > :nth-child(3) {position:absolute!important;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  & > :nth-child(4) {grid-column:1/-1!important}
+  &:hover {background:color-mix(in srgb,var(--review-status) 5%,var(--vs-color-1a1c25))!important}
+  &.vs-report-selected {
+    background:color-mix(in srgb,var(--review-status) 10%,var(--vs-color-1a1c25))!important;
+    box-shadow:inset 4px 0 var(--review-status)!important;
+  }
+}

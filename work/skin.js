@@ -101,16 +101,19 @@
       relation.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
     return relation;
   }
+  function applyReportStatus(panel,badge){
+    const status=badge?.textContent.trim();
+    if(status){
+      setAttr(panel,'data-report-status',status);
+      const color=badge.style.color || getComputedStyle(badge).color;
+      if(panel.style.getPropertyValue('--review-status')!==color)panel.style.setProperty('--review-status',color);
+    }else panel.removeAttribute('data-report-status');
+
+  }
   function updateReviewStatus(review){
     const info=review.querySelector('.vs-report-identity > div');
     const badge=info?.querySelector(':scope > div:first-child > span:nth-child(2)');
-    const status=badge?.textContent.trim();
-    if(status){
-      setAttr(review,'data-report-status',status);
-      const color=badge.style.color || getComputedStyle(badge).color;
-      if(review.style.getPropertyValue('--review-status')!==color)review.style.setProperty('--review-status',color);
-    }else review.removeAttribute('data-report-status');
-
+    applyReportStatus(review,badge);
     const handler=info?.querySelector(':scope > div:nth-child(n+3):has(> span[role=presentation]:first-child)');
     const name=handler?.textContent.trim().replace(/^@/,'');
     const profile=name && /^[a-z0-9_]{3,20}$/i.test(name) && !/^(unassigned|unclaimed|none)$/i.test(name)
@@ -466,6 +469,7 @@
       const current=!!review && (selected && ref ? selected===ref :
         row.matches('[aria-current=page],[aria-selected=true]') || (matches.length===1 && row===matches[0]));
       row.classList.toggle('vs-report-selected',current);
+      applyReportStatus(row,row.querySelector(':scope > div:nth-child(3) > span:first-child'));
       const deadline=row.children[1];
       if(deadline)deadline.classList.toggle('vs-report-due',/SLA|left|overdue|breached/i.test(deadline.textContent));
       const claim=[...row.querySelectorAll('button')].find(b=>/^Claim( report)?$/i.test(b.textContent.trim()));
@@ -1061,7 +1065,14 @@
 
       for(const section of main.querySelectorAll('section'))if(section.querySelector('h3')?.textContent.trim()==='Information requested'){
         mark(section,'vs-report-followup');const list=section.lastElementChild?.firstElementChild;mark(list,'vs-report-followup-list');
-        for(const entry of list?.children||[]){mark(entry,'vs-report-followup-entry');for(const child of entry.children){const text=child.textContent.trim();if(/^Reporter replied/.test(text))mark(child,'vs-report-followup-reply');if(/^Waiting for a reply until/.test(text))mark(child,'vs-report-followup-deadline');}}
+        for(const entry of list?.children||[]){
+          mark(entry,'vs-report-followup-entry');
+          for(const child of entry.children){
+            const text=child.textContent.trim();
+            child.classList.toggle('vs-report-followup-reply',/^Reporter replied\b/i.test(text) && !!child.children.length);
+            child.classList.toggle('vs-report-followup-deadline',/^Waiting for a reply until/i.test(text));
+          }
+        }
       }
       const columns = main.children[1]?.querySelector('.vd-cols');
       if(!columns)main.querySelector('.vs-report-nav')?.remove();
