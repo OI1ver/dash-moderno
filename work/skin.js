@@ -466,6 +466,20 @@
     if(area && area.parentElement!==composer)mark(area.parentElement,'vs-staff-input');
   }
 
+  // Track multiline drafts and preview changes without reserving a footer row.
+  const replySizes = typeof ResizeObserver === 'function' && new ResizeObserver(entries=>{
+    for(const {target} of entries){
+      const conversation=target.closest('.vs-conversation');
+      const height=target.offsetHeight;
+      if(!conversation || !height)continue;
+      const scroll=conversation.querySelector('.vs-message-scroll');
+      const atEnd=scroll && scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<2;
+      conversation.style.setProperty('--vs-reply-height',height+'px');
+      if(atEnd)scroll.scrollTo({top:scroll.scrollHeight,behavior:'instant'});
+    }
+    schedule();
+  });
+
   function modernMessaging(main, conversation, inspector) {
     let state = messageStates.get(conversation);
     if (!state || state.path !== location.pathname) {
@@ -501,6 +515,11 @@
     if(conversation.classList.contains('vs-staff-active')){styleStaffChat(conversation);return;}
     const reply=conversation.querySelector('[role="region"][aria-label="Reply"]');if(!reply)return;
     mark(reply,'vs-im-reply');
+    if(replySizes && state.observedReply!==reply){
+      if(state.observedReply)replySizes.unobserve(state.observedReply);
+      replySizes.observe(reply);
+      state.observedReply=reply;
+    }
     // Open the site's own editor once, without submitting or taking focus.
     const opener = [...reply.querySelectorAll('button')].find(b => /^Write from the dashboard$/i.test(b.textContent.trim()));
     if (enabled && opener && !opener.disabled && !openedReplyButtons.has(opener)) {

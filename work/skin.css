@@ -1392,5 +1392,17 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 .vs-enabled .vs-main.vs-imessage .vs-im-reported[aria-disabled=true] {cursor:default!important}
 .vs-enabled .vs-main.vs-imessage .vs-neighbours button svg {display:block!important;margin:0!important}
 
-.vs-enabled .vs-main.vs-imessage .vs-im-reply:has(.vs-im-composer-context) {margin-top:38px!important}
+/* The thread scrolls behind the glass. Only its end needs clearance. */
+.vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active) .vs-im-reply {
+  position:absolute!important;inset:auto 0 0!important;width:auto!important;
+  margin:0!important;z-index:8;box-sizing:border-box;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) .vs-message-scroll {
+  padding-bottom:calc(var(--vs-reply-height,44px) + 54px)!important;
+  scroll-padding-bottom:calc(var(--vs-reply-height,44px) + 54px);
+}
+.vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) .vs-latest {
+  bottom:calc(var(--vs-reply-height,44px) + 50px)!important;
+}
 .vs-enabled .vs-main.vs-imessage .vs-im-name .vs-im-username {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
