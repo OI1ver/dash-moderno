@@ -1,0 +1,745 @@
+(() => {
+  'use strict';
+  if (document.getElementById('volute-figma-skin')) return;
+  const ASSETS = __ASSETS__;
+  const STYLE = __STYLE__;
+  const root = document.documentElement;
+  const style = document.createElement('style');
+  style.id = 'volute-figma-skin';
+  style.textContent = STYLE + `\n.vs-enabled {--vs-wordmark:url("${ASSETS.wordmark}");--vs-watermark:url("${ASSETS.watermark}");--vs-moderator:url("${ASSETS.moderator}")}`;
+  style.textContent += `\n.vs-enabled {--vs-im-tail-in:url("${ASSETS.messaging.imgMessageTail}");--vs-im-tail-out:url("${ASSETS.messaging.imgMessageTail1}")}`;
+  document.head.append(style);
+  let enabled = true;
+  const mark = (el, cls) => { if (el && !el.classList.contains(cls)) el.classList.add(cls); return el; };
+  const messageStates = new WeakMap();
+  const openedReplyButtons = new WeakSet();
+  const sizedReplyEditors = new WeakSet();
+  function setAttr(el, name, value) { if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value)); }
+  function messageIcon(name) {
+    const image = document.createElement('img');
+    image.src = ASSETS.messaging[name]; image.alt = ''; image.width = 24; image.height = 24;
+    image.setAttribute('aria-hidden', 'true'); return image;
+  }
+  function messageButton(label, icon, action) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'vs-im-glass vs-im-icon';
+    b.setAttribute('aria-label', label); b.title = label; b.append(messageIcon(icon)); b.addEventListener('click', action); return b;
+  }
+  function updateSlaRing(main, head) {
+    const avatar = head.querySelector('.vs-im-avatar');
+    let wrap = head.querySelector('.vs-im-avatar-sla');
+    if (!wrap) {
+      wrap = document.createElement('span'); wrap.className = 'vs-im-avatar-sla';
+      avatar.before(wrap); wrap.append(avatar);
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 68 68');svg.setAttribute('aria-hidden','true');svg.classList.add('vs-im-sla-ring');
+      for(const kind of ['track','value']){const circle=document.createElementNS(ns,'circle');circle.setAttribute('cx','34');circle.setAttribute('cy','34');circle.setAttribute('r','30');circle.setAttribute('pathLength','100');circle.setAttribute('transform','rotate(126 34 34)');circle.classList.add('vs-im-sla-'+kind);svg.append(circle);}
+      const tooltip=document.createElement('span');tooltip.className='vs-im-sla-tooltip';tooltip.id='vs-im-sla-tooltip';tooltip.setAttribute('role','tooltip');
+      wrap.append(svg,tooltip);setAttr(wrap.parentElement,'aria-describedby',tooltip.id);
+    }
+    const sla=main.querySelector('[aria-label="Service levels"]');
+    const meters=[...(sla?.querySelectorAll('[role="meter"],[role="progressbar"],progress,meter')||[])];
+    const normal=s=>(s||'').replace(/\s+/g,' ').trim();
+    const details=meters.map(m=>normal(m.getAttribute('aria-valuetext')) || normal(m.parentElement.textContent) || normal(m.getAttribute('aria-label')));
+    if(!details.length && sla?.textContent.trim()) details.push(normal(sla.textContent));
+    const headText=normal(main.querySelector('.vs-ticket-view-head')?.textContent);
+    const inactive=/SLA Inactive|SLAs? (?:are )?waived|SLA paused/i.test(headText+' '+normal(sla?.textContent));
+    const active=meters.find(m=>! /\bmet\b|paused|inactive|waived/i.test(m.getAttribute('aria-valuetext')||m.parentElement.textContent)) || meters[0];
+    let fraction=null;
+    if(active){const now=Number(active.getAttribute('aria-valuenow')??active.value),min=Number(active.getAttribute('aria-valuemin')??0),max=Number(active.getAttribute('aria-valuemax')??(active.tagName==='PROGRESS'?active.max:100));if(Number.isFinite(now)&&max>min)fraction=Math.min(1,Math.max(0,(now-min)/(max-min)));}
+    const current=normal(active?.getAttribute('aria-valuetext')||active?.parentElement.textContent);
+    const status=inactive?'paused':/breach|overdue|missed/i.test(current)?'breached':/\bmet\b/i.test(current)?'met':fraction!==null&&fraction>=.75?'warning':fraction!==null?'running':'unavailable';
+    setAttr(wrap,'data-sla-status',status);
+    const value=wrap.querySelector('.vs-im-sla-value');setAttr(value,'stroke-dasharray',`${fraction===null?0:(fraction*80).toFixed(3)} 100`);
+    setAttr(wrap.querySelector('.vs-im-sla-track'),'stroke-dasharray','80 100');
+    const lines=['SLA compliance',...details];if(inactive)lines.push('SLA clock is inactive or paused for the current ticket status.');if(!details.length)lines.push('No SLA details are available for this ticket.');
+    const tooltip=wrap.querySelector('.vs-im-sla-tooltip');
+    const signature=JSON.stringify({details,inactive,status});
+    if (tooltip.dataset.content !== signature) {
+      tooltip.dataset.content=signature;tooltip.replaceChildren();
+      const part=(cls,text)=>{const node=document.createElement('span');node.className=cls;node.textContent=text;return node;};
+      const heading=part('vs-sla-pop-heading','');
+      const labels={paused:'Clock paused',met:'Target met',warning:'Approaching limit',breached:'Target missed',running:'In progress',unavailable:'Unavailable'};
+      heading.append(part('vs-sla-pop-title','SLA compliance'),part('vs-sla-pop-status',labels[status]));tooltip.append(heading);
+      details.forEach((detail,index)=>{
+        const card=part('vs-sla-pop-section','');
+        const split=detail.split(/\s*Warnings:\s*/i);const result=split[0].trim().replace(/\.$/,'');
+        const met=result.match(/^(.*?)\s+met at\s+(.+)$/i);
+        if(met){card.append(part('vs-sla-pop-label',met[1]),part('vs-sla-pop-result','Target met'),part('vs-sla-pop-time',met[2]));}
+        else {const label=normal(meters[index]?.getAttribute('aria-label')).replace(/ SLA$/i,'');if(label)card.append(part('vs-sla-pop-label',label));card.append(part('vs-sla-pop-description',result));}
+        if(split[1]){
+          const warnings=part('vs-sla-pop-warnings','');warnings.append(part('vs-sla-pop-label','Warning thresholds'));
+          for(const warning of split.slice(1).join('Warnings: ').split(';')){
+            const clean=warning.trim().replace(/\.$/,'');if(!clean)continue;const match=clean.match(/^(\d+%)\s+(.+)$/);
+            const row=part('vs-sla-pop-warning','');if(match)row.append(part('vs-sla-pop-threshold',match[1]),part('vs-sla-pop-warning-value',match[2]));else row.append(part('vs-sla-pop-description',clean));warnings.append(row);
+          }card.append(warnings);
+        }tooltip.append(card);
+      });
+      if(!details.length)tooltip.append(part('vs-sla-pop-muted','No SLA details are available for this ticket.'));
+    }
+    setAttr(wrap,'aria-label',lines.join('. '));
+  }
+
+  const reportedProfiles = new Map();
+  function robloxPublicJson(url, data) {
+    if (typeof GM_xmlhttpRequest === 'function') return new Promise((resolve,reject) => {
+      GM_xmlhttpRequest({method:data?'POST':'GET',url,anonymous:true,timeout:12000,
+        headers:data?{'Content-Type':'application/json'}:{},data:data?JSON.stringify(data):undefined,
+        onload:r=>{try{if(r.status<200||r.status>=300)throw Error('Profile unavailable');resolve(JSON.parse(r.responseText));}catch(e){reject(e);}},onerror:reject,ontimeout:reject});
+    });
+    return fetch(url,{method:data?'POST':'GET',credentials:'omit',signal:AbortSignal.timeout(12000),...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})}).then(r=>{if(!r.ok)throw Error('Profile unavailable');return r.json();});
+  }
+  function loadReportedProfile(username) {
+    const key=username.toLowerCase();if(reportedProfiles.has(key))return reportedProfiles.get(key);
+    const entry={name:username};reportedProfiles.set(key,entry);
+    robloxPublicJson('https://users.roblox.com/v1/usernames/users',{usernames:[username],excludeBannedUsers:false})
+      .then(result=>{const u=result.data?.find(u=>(u.requestedUsername||u.name||'').toLowerCase()===key);if(!u||!Number.isSafeInteger(u.id)||u.id<=0)throw Error('Account not found');entry.id=u.id;entry.name=u.name; schedule();return robloxPublicJson('https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds='+u.id+'&size=150x150&format=Png&isCircular=false');})
+      .then(result=>{const url=result.data?.[0]?.imageUrl;if(url&&/^https:\/\/[^/]*rbxcdn\.com\//i.test(url))entry.avatar=url; schedule();})
+      .catch(()=>{entry.unavailable=true;schedule();});return entry;
+  }
+  function updateReportProfiles(main, inspector, head, state) {
+    const ticketHead=main.querySelector('.vs-ticket-view-head');
+    const breadcrumb=main.querySelector('[aria-label="Breadcrumb"]');
+    const report=/report-\d+/i.test(breadcrumb?.textContent||'') || [...inspector.querySelectorAll('span')].some(n=>n.childElementCount===0 && /^Community Report$/i.test(n.textContent.trim()));
+    const fields=[...inspector.querySelectorAll('section')].find(s=>/^Fields$/i.test(s.querySelector('h3')?.textContent.trim()||''));
+    const field=fields&&[...fields.children].find(n=>/^Roblox Username\b/i.test(n.textContent.trim()));
+    const username=field?.querySelector('input')?.value.trim();
+    if(username!==undefined)state.reportedUsernames=[...new Set(username.split(/\s+(?:and|&|et)\s+|[,;\n]+/i).map(n=>n.trim().replace(/^@/, '')).filter(n=>/^[A-Za-z0-9_]{3,20}$/.test(n)))].slice(0,6);
+    let pair=head.querySelector('.vs-im-report-pair');
+    if(!report){if(pair)pair.replaceWith(pair.querySelector('.vs-im-person:not(.vs-im-reported)'));head.classList.remove('vs-im-report-header');return;}
+    if(!pair){pair=document.createElement('div');pair.className='vs-im-report-pair';const requester=head.querySelector('.vs-im-person');requester.before(pair);pair.append(requester);
+      const relation=document.createElement('span');relation.className='vs-im-report-relation';relation.setAttribute('aria-label','Reports');relation.title='Reports';
+      relation.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
+      const target=document.createElement('a');target.className='vs-im-person vs-im-reported';
+      const portrait=document.createElement('span');portrait.className='vs-im-reported-portrait';const image=document.createElement('img');image.className='vs-im-reported-avatar';image.alt='';image.hidden=true;const fallback=document.createElement('span');fallback.className='vs-im-reported-initials';portrait.append(image,fallback);
+      const name=document.createElement('span');name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-reported-name';name.append(label,messageIcon('imgRequesterDisclosure'));target.append(portrait,name);pair.append(relation,target);
+    }
+    head.classList.add('vs-im-report-header');
+    const names=state.reportedUsernames?.length?state.reportedUsernames:[''];
+    let targets=pair.querySelector('.vs-im-reported-group');
+    if(!targets){targets=document.createElement('div');targets.className='vs-im-reported-group';const first=pair.querySelector('.vs-im-reported');first.before(targets);targets.append(first);}
+    const key=names.join('|');
+    if(targets.dataset.names!==key){const template=targets.firstElementChild.cloneNode(true);targets.replaceChildren();for(const name of names){const item=template.cloneNode(true);item.dataset.username=name;targets.append(item);}targets.dataset.names=key;}
+    pair.classList.toggle('vs-im-multiple-reported',names.length>1);
+    for(const target of targets.children){const name=target.dataset.username;const profile=name?loadReportedProfile(name):null;const label=profile?.name||name||'Reported player not linked';
+    const text=target.querySelector('.vs-im-reported-name');if(text.textContent!==label)text.textContent=label;
+    setAttr(target,'aria-label','Reported player: '+label);const image=target.querySelector('img.vs-im-reported-avatar');
+    if(profile?.avatar&&image.getAttribute('src')!==profile.avatar)image.src=profile.avatar;image.hidden=!profile?.avatar;
+    const fallback=target.querySelector('.vs-im-reported-initials');const initial=name?name.slice(0,2).toUpperCase():'?';if(fallback.textContent!==initial)fallback.textContent=initial;fallback.hidden=!!profile?.avatar;
+    if(profile?.id){const href='https://www.roblox.com/users/'+profile.id+'/profile';if(target.getAttribute('href')!==href)target.href=href;target.removeAttribute('aria-disabled');}
+    else {target.removeAttribute('href');setAttr(target,'aria-disabled','true');}
+    }
+  }
+
+  const ticketActionPaths={
+    actions:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    assign:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 12 0v2m2-8 2 2 4-4"/>',
+    priority:'<path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
+    escalate:'<path d="m7 10 5-5 5 5M12 5v14M5 21h14"/>',
+    close:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
+  };
+  function ticketActionIcon(kind){const span=document.createElement('span');span.className='vs-im-action-glyph';span.setAttribute('aria-hidden','true');span.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ticketActionPaths[kind]+'</svg>';return span;}
+  function updateTicketActions(main,inspector,head,state){
+    let group=head.querySelector('.vs-im-action-launcher');
+    if(!group){
+      group=document.createElement('div');group.className='vs-im-action-launcher';const old=head.firstElementChild;old.replaceWith(group);
+      const trigger=document.createElement('button');trigger.type='button';trigger.className='vs-im-glass vs-im-icon vs-im-action-trigger';trigger.title='Ticket actions';trigger.setAttribute('aria-label','Ticket actions');trigger.append(ticketActionIcon('actions'));
+      const fan=document.createElement('div');fan.className='vs-im-action-fan';fan.setAttribute('role','group');fan.setAttribute('aria-label','Ticket actions');
+      const pop=document.createElement('div');pop.className='vs-im-action-popover';pop.hidden=true;
+      trigger.onclick=()=>{state.actionsOpen=!state.actionsOpen;state.actionMenu=null;schedule();};
+      for(const [kind,label] of [['assign','Assign to me'],['priority','Set priority'],['escalate','Escalate'],['close','Close ticket']]){const b=document.createElement('button');b.type='button';b.className='vs-im-glass vs-im-icon';b.dataset.action=kind;b.setAttribute('aria-label',label);b.title=label;b.append(ticketActionIcon(kind));b.onclick=()=>{state.actionMenu=state.actionMenu===kind?null:kind;const tab=[...inspector.querySelectorAll('[role=tab]')].find(t=>/^Details$/i.test(t.textContent.trim()));if(tab?.getAttribute('aria-selected')!=='true')tab?.click();schedule();};fan.append(b);}
+      group.append(trigger,fan,pop);group._vsClose=()=>{state.actionsOpen=false;state.actionMenu=null;schedule();};
+      group.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();group._vsClose();trigger.focus();}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)&&pop.contains(e.target)){const items=[...pop.querySelectorAll('button:not(:disabled)')];if(!items.length)return;e.preventDefault();const at=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowUp'?-1:1)+items.length)%items.length].focus();}};
+    }
+    const trigger=group.querySelector('.vs-im-action-trigger'),fan=group.querySelector('.vs-im-action-fan'),pop=group.querySelector('.vs-im-action-popover');
+    setAttr(trigger,'aria-expanded',!!state.actionsOpen);group.classList.toggle('vs-im-actions-expanded',!!state.actionsOpen);fan.inert=!state.actionsOpen;setAttr(fan,'aria-hidden',!state.actionsOpen);
+    const nativeButtons=[...inspector.querySelectorAll('button')];const find=re=>nativeButtons.find(b=>re.test(b.textContent.trim())&&!b.disabled);
+    const self=find(/^(Assign to me|Take|Claim)$/i),change=find(/^Change$/i),close=find(/^Close$/i),escalate=find(/^Escalate$/i);
+    const priority=inspector.querySelector('select[aria-label="Priority"]'),team=inspector.querySelector('select[aria-label="Team"]');
+    const onDetails=[...inspector.querySelectorAll('[role=tab]')].some(t=>/^Details$/i.test(t.textContent.trim())&&t.getAttribute('aria-selected')==='true');
+    if(priority){const value=priority.selectedOptions[0]?.textContent.trim().toLowerCase()||'none';state.actionPriority=/triage/.test(value)?'triage':/urgent/.test(value)?'urgent':/high/.test(value)?'high':/medium/.test(value)?'medium':/low/.test(value)?'low':'none';}
+    const mine=document.querySelector('.vs-profile > span > span')?.textContent.trim();
+    const assignee=[...inspector.querySelectorAll('div')].find(n=>n.firstElementChild?.textContent.trim()==='Assignee');
+    if(assignee&&mine)state.assignedToMe=[...assignee.querySelectorAll('span,a')].some(n=>n.childElementCount===0&&n.textContent.trim()===mine);
+    for(const b of fan.children){
+      const key=b.dataset.action;const label=key==='assign'?(state.assignedToMe?'Assigned':'Assign to me'):key==='priority'?'Priority':key==='escalate'?'Escalate':'Close';
+      setAttr(b,'data-tooltip',label);setAttr(b,'aria-label',label);b.removeAttribute('title');
+      if(key==='priority'){
+        const level=state.actionPriority||'none';setAttr(b,'data-priority',level);
+        if(b.dataset.signal!==level){b.dataset.signal=level;const glyph=document.createElement('span');glyph.className='vs-im-action-glyph';glyph.setAttribute('aria-hidden','true');
+          const strength={low:1,medium:2,high:3,urgent:4}[level]||0;
+          const bars=[4,9,14,19].map((height,i)=>'<rect x="'+(2+i*6)+'" y="'+(22-height)+'" width="3" height="'+height+'" rx=".6" opacity="'+(i<strength?1:.22)+'"/>').join('');
+          glyph.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">'+(level==='triage'?'<path d="M10.5 2h3v6.5l5.6-3.2 1.5 2.6L15 11.2l5.6 3.3-1.5 2.6-5.6-3.2V21h-3v-7.1l-5.6 3.2-1.5-2.6L9 11.2 3.4 7.9l1.5-2.6 5.6 3.2Z"/>':bars)+'</svg>';b.replaceChildren(glyph);
+        }
+      }
+    }
+
+    for(const b of fan.children){const kind=b.dataset.action;const available=kind==='assign'?!!(self||change):kind==='priority'?!!priority&&!priority.disabled:kind==='escalate'?!!escalate||!!team&&!team.disabled:!!close;b.disabled=onDetails&&!available || kind==='assign'&&!!state.assignedToMe;setAttr(b,'aria-expanded',state.actionMenu===kind);}
+    const kind=state.actionsOpen?state.actionMenu:null;pop.hidden=!kind;if(!kind){pop.dataset.signature='';return;}
+    const select=kind==='priority'?priority:kind==='escalate'&&!escalate?team:null;
+    const sig=JSON.stringify([kind,onDetails,select?[...select.options].map(o=>[o.value,o.text,o.disabled,o.selected]):null,!!self,!!change,!!close,!!escalate]);if(pop.dataset.signature===sig)return;pop.dataset.signature=sig;pop.replaceChildren();
+    const title=document.createElement('div');title.className='vs-im-action-menu-title';title.textContent={assign:'Assign to me',priority:'Set priority',escalate:'Escalate to team',close:'Close ticket'}[kind];pop.append(title);pop.setAttribute('role','menu');pop.setAttribute('aria-label',title.textContent);
+    const done=()=>{state.actionMenu=null;schedule();};const item=(label,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.className='vs-im-action-menu-item';b.textContent=label;b.setAttribute('role','menuitem');b.disabled=disabled;b.onclick=fn;pop.append(b);return b;};
+    if(!onDetails){item('Loading ticket actions…',()=>{},true);return;}
+    if(select){for(const option of select.options){const b=item(option.text,()=>{if(!select.isConnected||select.disabled)return;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,option.value);select.dispatchEvent(new Event('change',{bubbles:true}));done();},option.disabled||select.disabled);b.setAttribute('role','menuitemradio');setAttr(b,'aria-checked',option.selected);}}
+    else if(kind==='assign')item(self?'Assign this ticket to me':'Choose my staff account…',()=>{done();if(self)self.click();else {
+      change?.click();
+      const own=document.querySelector('.vs-profile > span > span')?.textContent.trim();
+      if(own){let attempts=0;const prefill=()=>{const input=document.querySelector('#as-person');if(input?.getClientRects().length){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,own);input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();}else if(++attempts<20)requestAnimationFrame(prefill);};requestAnimationFrame(prefill);}
+    }},!self&&!change);
+    else if(kind==='escalate')item('Escalate ticket…',()=>{done();escalate?.click();},!escalate);
+    else if(kind==='close'){const hint=document.createElement('div');hint.className='vs-im-action-menu-hint';hint.textContent='Close this ticket using its existing dashboard action.';pop.append(hint);item('Close ticket',()=>{done();close?.click();},!close).classList.add('vs-im-action-danger');}
+    const tools=item('Conversation tools',()=>{state.tools=!state.tools;done();});tools.classList.add('vs-im-action-tools');
+  }
+  document.addEventListener('pointerdown',e=>{for(const g of document.querySelectorAll('.vs-im-actions-expanded'))if(!g.contains(e.target))g._vsClose?.();});
+
+  function updateComposerAdditions(reply,actions,state){
+    let group=actions.querySelector('.vs-im-additions');
+    if(!group){
+      group=document.createElement('div');group.className='vs-im-additions';const old=actions.firstElementChild;old.replaceWith(group);
+      const trigger=messageButton('Composer options','imgPlusIconOpticalCentre',()=>{state.additionsOpen=!state.additionsOpen;state.additionsMenu=null;schedule();});trigger.classList.add('vs-im-additions-trigger');
+      const fan=document.createElement('div');fan.className='vs-im-additions-fan';fan.setAttribute('role','group');fan.setAttribute('aria-label','Composer options');
+      const popup=document.createElement('div');popup.className='vs-im-action-popover vs-im-additions-popover';popup.hidden=true;
+      const paths={upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',macro:'<path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/>',persona:'<path d="M3 8c4 2 14 2 18 0v6a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7V8Zm4 5h2m6 0h2m-8 4c2 1 4 1 6 0"/>'};
+      for(const [kind,label] of [['upload','Upload File'],['macro','Insert Macro'],['persona','Add Persona']]){
+        const b=document.createElement('button');b.type='button';b.className='vs-im-glass vs-im-icon';b.dataset.addition=kind;b.dataset.tooltip=label;b.setAttribute('aria-label',label);b.setAttribute('aria-haspopup',kind==='upload'?'dialog':'menu');const icon=document.createElement('span');icon.className='vs-im-action-glyph';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[kind]+'</svg>';b.append(icon);
+        b.onclick=()=>{if(kind==='upload'){reply.querySelector('input[type=file]')?.click();state.additionsOpen=false;state.additionsMenu=null;}else state.additionsMenu=state.additionsMenu===kind?null:kind;schedule();};fan.append(b);
+      }
+      group.append(trigger,fan,popup);group._vsClose=()=>{state.additionsOpen=false;state.additionsMenu=null;schedule();};
+      group.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();group._vsClose();trigger.focus();}else if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){const options=[...(popup.hidden?fan:popup).querySelectorAll('button:not(:disabled)')];if(!options.length)return;e.preventDefault();const index=options.indexOf(document.activeElement);options[e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowUp'?-1:1)+options.length)%options.length].focus();}};
+    }
+    const trigger=group.querySelector('.vs-im-additions-trigger'),fan=group.querySelector('.vs-im-additions-fan'),popup=group.querySelector('.vs-im-additions-popover');
+    group.classList.toggle('vs-im-additions-open',!!state.additionsOpen);setAttr(trigger,'aria-expanded',!!state.additionsOpen);fan.inert=!state.additionsOpen;setAttr(fan,'aria-hidden',!state.additionsOpen);
+    const file=reply.querySelector('input[type=file]'),macro=reply.querySelector('select[aria-label="Insert a macro"]'),persona=reply.querySelector('select[aria-label="Send as"]');
+    for(const b of fan.children){const kind=b.dataset.addition;b.disabled=kind==='upload'?!file||file.disabled:kind==='macro'?!macro||macro.disabled:!persona||persona.disabled;setAttr(b,'aria-expanded',state.additionsMenu===kind||(kind==='persona'&&state.additionsMenu==='persona-options'));}
+    const kind=state.additionsOpen?state.additionsMenu:null;popup.hidden=!kind;if(!kind){popup.dataset.signature='';return;}
+    const secondary=kind==='persona-options';
+    const native=kind==='macro'?macro:secondary?reply.querySelector('select[aria-label="Persona"]'):persona;
+    const sig=JSON.stringify([kind,native?.disabled,native?[...native.options].map(o=>[o.value,o.text,o.disabled,o.selected]):null]);if(popup.dataset.signature===sig)return;popup.dataset.signature=sig;popup.replaceChildren();
+    if(secondary){const back=document.createElement('button');back.type='button';back.className='vs-im-action-menu-item';back.textContent='‹ Send as';back.setAttribute('role','menuitem');back.onclick=()=>{state.additionsMenu='persona';schedule();};popup.append(back);}
+    const title=document.createElement('div');title.className='vs-im-action-menu-title';title.textContent=kind==='macro'?'Insert Macro':secondary?'Choose persona':'Send as';popup.append(title);popup.setAttribute('role','menu');popup.setAttribute('aria-label',title.textContent);
+    let count=0;
+    if(native)for(const option of native.options){if(!option.value)continue;count++;const b=document.createElement('button');b.type='button';b.className='vs-im-action-menu-item';b.textContent=option.text;b.disabled=native.disabled||option.disabled;b.setAttribute('role',kind==='macro'?'menuitem':'menuitemradio');if(kind!=='macro')setAttr(b,'aria-checked',option.selected);b.onclick=()=>{if(!native.isConnected||native.disabled)return;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(native,option.value);native.dispatchEvent(new Event('change',{bubbles:true}));
+      if(kind==='persona'&&option.value==='PERSONA'){state.additionsMenu='persona-options';state.additionsOpen=true;}else{state.additionsMenu=null;state.additionsOpen=false;}schedule();};popup.append(b);}
+    if(!count){const empty=document.createElement('div');empty.className='vs-im-action-menu-hint';empty.textContent=secondary&&!native?'Loading personas…':'No options available.';popup.append(empty);}
+
+  }
+  document.addEventListener('pointerdown',e=>{for(const g of document.querySelectorAll('.vs-im-additions-open'))if(!g.contains(e.target))g._vsClose?.();});
+
+  function updateComposerContext(reply, state, internal) {
+    let bar=reply.querySelector(':scope > .vs-im-composer-context');
+    if(!bar){
+      bar=document.createElement('div');bar.className='vs-im-composer-context';
+      const identity=document.createElement('button');identity.type='button';identity.className='vs-im-glass vs-im-identity-chip';
+      identity.onclick=()=>{state.additionsOpen=true;state.additionsMenu='persona';schedule();};
+      const preview=document.createElement('button');preview.type='button';preview.className='vs-im-glass vs-im-preview-toggle';
+      preview.onclick=()=>{const controls=reply.querySelector('[aria-label="Write or preview"]');const active=controls?.querySelector('[aria-pressed="true"]');const target=[...(controls?.querySelectorAll('button')||[])].find(b=>b!==active);target?.click();schedule();};
+      bar.append(identity,preview);reply.prepend(bar);
+    }
+    const sendAs=reply.querySelector('select[aria-label="Send as"]'),persona=reply.querySelector('select[aria-label="Persona"]');
+    const identity=bar.firstElementChild;identity.hidden=internal||!sendAs;identity.disabled=!!sendAs?.disabled;
+    const name=sendAs?.value==='PERSONA'?(persona?.selectedOptions[0]?.text||'Choose persona'):'My username';
+    const text='Replying as '+name;if(identity.textContent!==text)identity.textContent=text;
+    setAttr(identity,'aria-label',text+' — change sender');
+    const controls=reply.querySelector('[aria-label="Write or preview"]');const previewing=[...(controls?.querySelectorAll('button')||[])].some(b=>b.textContent.trim()==='Preview'&&b.getAttribute('aria-pressed')==='true');
+    const preview=bar.lastElementChild;preview.hidden=!controls;preview.disabled=!controls||!!controls.querySelector('button:disabled');setAttr(preview,'aria-pressed',previewing);
+    const title=previewing?'Back to writing':'Preview';if(preview.textContent!==title)preview.textContent=title;
+    reply.classList.toggle('vs-im-previewing',previewing);
+    const wrapper=reply.querySelector('.vs-im-native-composer');
+    if(previewing)mark(wrapper?.querySelector('.vs-im-composer-footer')?.previousElementSibling,'vs-im-editor');
+    if(wrapper)for(const child of wrapper.children){if(child.style.position==='relative'&&!child.classList.contains('vs-im-composer-footer'))mark(child,'vs-im-editor');}
+  }
+
+  function updateServerFilters(main,grid){
+    if(!grid)return;
+    let bar=main.querySelector('.vs-server-filters');
+    if(!bar){
+      bar=document.createElement('div');bar.className='vs-server-filters';bar.setAttribute('role','group');bar.setAttribute('aria-label','Filter servers');
+      for(const [key,label,options] of [['region','Region',[['','All regions']]],['type','Server type',[['','All servers'],['public','Public'],['event','Event']]],['space','Availability',[['','Any availability'],['available','Spaces available']]],['sort','Sort servers',[['','Default order'],['most','Most players'],['fewest','Fewest players']]]]){
+        const wrap=document.createElement('label');wrap.textContent=label;const select=document.createElement('select');select.dataset.filter=key;select.setAttribute('aria-label',label);
+        for(const [value,text] of options){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);}select.onchange=schedule;wrap.append(select);bar.append(wrap);
+      }
+      const reset=document.createElement('button');reset.type='button';reset.textContent='Reset';reset.onclick=()=>{for(const select of bar.querySelectorAll('select'))select.value='';schedule();};bar.append(reset);
+      const count=document.createElement('span');count.className='vs-server-filter-count';count.setAttribute('role','status');bar.append(count);grid.before(bar);
+    }
+    const cards=[...grid.children].filter(c=>[...c.querySelectorAll('button')].some(b=>b.textContent.trim()==='Join'));
+    const data=cards.map(card=>{const spans=[...card.querySelectorAll('span')];const region=spans.find(e=>!e.children.length&&e.textContent.includes(' · '))||spans.find(e=>/^[^·]+ · [^·]+$/.test(e.textContent.trim()));const population=spans.map(e=>e.textContent.trim()).find(t=>/^\d+\s*\/\s*\d+$/.test(t));const [players,capacity]=(population||'').split('/').map(Number);return {card,region:region?.textContent.trim()||'Unknown',event:spans.some(e=>e.textContent.trim()==='Event'),players,capacity};});
+    const region=bar.querySelector('[data-filter=region]'),regions=[...new Set(data.map(d=>d.region))].sort();const signature=JSON.stringify(regions);
+    if(region.dataset.options!==signature){const current=region.value;region.replaceChildren(new Option('All regions',''),...regions.map(r=>new Option(r,r)));region.value=regions.includes(current)?current:'';region.dataset.options=signature;}
+    const value=key=>bar.querySelector('[data-filter='+key+']').value;const sorted=[...data].sort((a,b)=>value('sort')==='most'?b.players-a.players:value('sort')==='fewest'?a.players-b.players:0);
+    let visible=0;for(const [index,d] of sorted.entries()){const show=(!region.value||region.value===d.region)&&(!value('type')||(value('type')==='event')===d.event)&&(!value('space')||d.players<d.capacity);d.card.classList.toggle('vs-server-filtered',!show);const order=String(index);if(d.card.style.order!==order)d.card.style.order=order;if(show)visible++;}
+    const count=bar.querySelector('.vs-server-filter-count'),text=visible+' of '+data.length+' servers';if(count.textContent!==text)count.textContent=text;
+    let empty=main.querySelector('.vs-server-filter-empty');if(!empty){empty=document.createElement('p');empty.className='vs-server-filter-empty';empty.textContent='No servers match these filters.';grid.after(empty);}empty.hidden=visible>0||!data.length;
+  }
+
+  function modernMessaging(main, conversation, inspector) {
+    let state = messageStates.get(conversation);
+    if (!state || state.path !== location.pathname) {
+      conversation.querySelectorAll(':scope > .vs-im-header').forEach(n => n.remove());
+      state = {path:location.pathname, details:false, tools:false, name:'Requester', avatar:''}; messageStates.set(conversation,state);
+    }
+    mark(main, 'vs-imessage');
+    const openDetails = () => { state.details = !state.details; schedule(); };
+    let head = conversation.querySelector(':scope > .vs-im-header');
+    if (!head) {
+      head = document.createElement('div'); head.className = 'vs-im-header';
+      head.append(messageButton('Conversation tools', 'imgComposeIconOpticalCentre', () => {state.tools=!state.tools;schedule();}));
+      const person = document.createElement('button'); person.type='button'; person.className='vs-im-person'; person.setAttribute('aria-label','Show requester details');
+      const avatar=document.createElement('img');avatar.className='vs-im-avatar';avatar.alt='';avatar.hidden=true;
+      const name=document.createElement('span');name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-username';name.append(label,messageIcon('imgRequesterDisclosure'));person.append(avatar,name);
+      person.onclick=()=>{state.details=true;schedule(); const tab=[...inspector.querySelectorAll('[role="tab"]')].find(t=>/^Requester\b/.test(t.textContent.trim()));tab?.click();};
+      head.append(person,messageButton('Toggle ticket details', 'imgClipboardIconCentred24Px', openDetails)); conversation.prepend(head);
+    }
+    updateTicketActions(main,inspector,head,state);
+    // Read the actual requester from the native People section; retain it when inspector tabs change.
+    const people=[...inspector.querySelectorAll('section')].find(s=>/^people$/i.test(s.querySelector('h3')?.textContent.trim()||''));
+    const row=people && [...people.children].find(n=>[...n.querySelectorAll('span')].some(s=>/^requester$/i.test(s.textContent.trim())));
+    const profile=row?.querySelector('img');
+    if(profile){state.avatar=profile.currentSrc||profile.src; const identity=profile.parentElement.nextElementSibling; const username=identity?.querySelector('span > span')?.textContent.trim();if(username)state.name=username;}
+    if(!state.avatar){const incoming=conversation.querySelector('.vs-message-row:not(.vs-message-out)');const image=incoming?.querySelector('img');if(image)state.avatar=image.currentSrc||image.src;const name=incoming?.querySelector('.vs-message-meta > span')?.textContent.trim();if(name)state.name=name;}
+    const avatar=head.querySelector('.vs-im-avatar');if(state.avatar && avatar.getAttribute('src')!==state.avatar)avatar.src=state.avatar;avatar.hidden=!state.avatar;
+    updateSlaRing(main, head);
+    updateReportProfiles(main, inspector, head, state);
+    const label=head.querySelector('.vs-im-username');if(label.textContent!==state.name)label.textContent=state.name;
+    main.classList.toggle('vs-im-details-open',state.details);main.classList.toggle('vs-im-tools-open',state.tools);
+    setAttr(head.lastElementChild,'aria-expanded',state.details);
+    setAttr(head.lastElementChild,'aria-controls','vs-im-inspector');if(inspector.id!=='vs-im-inspector')inspector.id='vs-im-inspector';
+    const reply=conversation.querySelector('[role="region"][aria-label="Reply"]');if(!reply)return;
+    mark(reply,'vs-im-reply');
+    // Open the site's own editor once, without submitting or taking focus.
+    const opener = [...reply.querySelectorAll('button')].find(b => /^Write from the dashboard$/i.test(b.textContent.trim()));
+    if (enabled && opener && !opener.disabled && !openedReplyButtons.has(opener)) {
+      openedReplyButtons.add(opener); opener.click(); schedule(); return;
+    }
+    const tabs=[...reply.querySelectorAll('[role="tab"]')];const publicTab=tabs.find(t=>/^Public reply$/i.test(t.textContent.trim()));const noteTab=tabs.find(t=>/^Internal note$/i.test(t.textContent.trim()));
+    const nativeWrapper=publicTab?.parentElement.parentElement;mark(nativeWrapper,'vs-im-native-composer');mark(publicTab?.parentElement,'vs-im-mode-tabs');
+    const textarea=reply.querySelector('textarea');mark(textarea?.parentElement,'vs-im-editor');
+    if (textarea && !sizedReplyEditors.has(textarea)) {
+      sizedReplyEditors.add(textarea); textarea.rows = 1;
+      const fit = () => {
+        textarea.style.setProperty('height', '26px', 'important');
+        textarea.style.setProperty('height', Math.min(160, Math.max(26, textarea.scrollHeight)) + 'px', 'important');
+      };
+      textarea.addEventListener('input', fit); fit();
+    }
+    if(nativeWrapper){for(const child of nativeWrapper.children){if(child.querySelector('select[aria-label="Send as"], select[aria-label="Insert a macro"]'))mark(child,'vs-im-composer-tools');}const footer=nativeWrapper.lastElementChild;mark(footer,'vs-im-composer-footer');const send=[...footer.querySelectorAll('button')].find(b=>/^(Send reply|Add note|Send note|Send|Post note)$/i.test(b.textContent.trim()));mark(send,'vs-im-send');}
+    let actions=reply.querySelector(':scope > .vs-im-reply-actions');
+    if(!actions){actions=document.createElement('div');actions.className='vs-im-reply-actions';const plus=messageButton('Attach files','imgPlusIconOpticalCentre',()=>{const native=reply.querySelector('input[type="file"]');if(native)native.click();else{state.tools=true;schedule();}});const mode=messageButton('Switch to internal note','imgPublicIconCentred24Px',()=>{const nativeTabs=[...reply.querySelectorAll('[role="tab"]')];const current=nativeTabs.find(t=>t.getAttribute('aria-selected')==='true');const target=nativeTabs.find(t=>/Internal note/i.test(t.textContent) !== /Internal note/i.test(current?.textContent||''));target?.click();});actions.append(plus,mode);reply.append(actions);}
+    const internal=noteTab?.getAttribute('aria-selected')==='true';reply.classList.toggle('vs-im-internal',internal);
+    const mode=actions.lastElementChild;const desired=internal?'internal':'public';if(mode.dataset.mode!==desired){mode.dataset.mode=desired;mode.replaceChildren(messageIcon(internal?'imgBriefcaseIconCentred24Px':'imgPublicIconCentred24Px'));}
+    const title=internal?'Internal note — switch to public reply':'Public reply — switch to internal note';setAttr(mode,'aria-label',title);if(mode.title!==title)mode.title=title;mode.disabled=!publicTab||!noteTab;setAttr(mode,'aria-pressed',internal);
+    updateComposerAdditions(reply,actions,state);
+    updateComposerContext(reply,state,internal);
+    if(textarea){const placeholder=internal?'Internal note · only visible to staff':'Public reply';setAttr(textarea,'placeholder',placeholder);}
+  }
+
+  function update() {
+    const nav = document.querySelector('nav[aria-label="Primary"]');
+    const header = document.querySelector('header:has([aria-label="Global search"])');
+    const main = document.querySelector('main');
+    // Never restyle a login screen or an unrelated document.
+    root.classList.toggle('vs-enabled', enabled && !!nav && !!header && !!main);
+    if (!nav || !header || !main) return;
+    const shell = mark(header.parentElement, 'vs-shell');
+    mark(nav.parentElement, 'vs-layout');
+    mark(header, 'vs-header'); mark(nav, 'vs-nav'); mark(main, 'vs-main');
+    shell.classList.toggle('vs-collapsed', !!nav.querySelector('.vd-nav-item[data-collapsed="true"]'));
+    mark(header.querySelector('a[aria-label="Volute Dashboard home"]'), 'vs-brand');
+    const input = header.querySelector('[aria-label="Global search"]');
+    if (input) {
+      mark(input.parentElement, 'vs-search-field');
+      mark(input.parentElement.parentElement, 'vs-search-box');
+      mark(input.parentElement.parentElement.parentElement, 'vs-search-area');
+    }
+    const command = header.querySelector('button[aria-label="Command palette"]');
+    mark(command?.parentElement, 'vs-actions');
+    const profile = mark(header.querySelector('button[aria-haspopup="menu"]'), 'vs-profile');
+    mark(header.querySelector('button[aria-label="Notifications"]'), 'vs-notifications');
+    const profileMenu = profile?.parentElement.querySelector('[role="menu"]');
+    if (profileMenu) {
+      mark(profileMenu, 'vs-profile-menu');
+      mark(profileMenu.firstElementChild, 'vs-profile-menu-heading');
+      for (const item of profileMenu.querySelectorAll('[role="menuitem"]')) {
+        item.classList.toggle('vs-profile-signout', /^sign out$/i.test(item.textContent.trim()));
+      }
+    }
+    const role = profile?.querySelector('span > span:nth-child(2)');
+    // The custom emblem is specific to moderators; other roles keep their real label.
+    if (role) role.classList.toggle('vs-role', /^moderator$/i.test(role.textContent.trim()));
+    mark(nav.firstElementChild, 'vs-nav-scroll');
+    const collapse = nav.querySelector('button[aria-label="Collapse navigation"],button[aria-label="Expand navigation"]');
+    mark(collapse, 'vs-collapse'); mark(collapse?.parentElement, 'vs-nav-footer');
+    for (const h of nav.querySelectorAll('.vd-nav-heading')) {
+      const original = h.textContent.trim();
+      const label = /^home$/i.test(original) ? 'WORKSPACE' : /^me$/i.test(original) ? 'PERSONAL' : original.toUpperCase();
+      if (h.dataset.vsLabel !== label) h.dataset.vsLabel = label;
+    }
+    if (location.pathname.startsWith('/support/')) {
+      const breadcrumb = main.querySelector('nav[aria-label="Breadcrumb"]');
+      mark(breadcrumb?.parentElement, 'vs-support-head');
+    }
+    const lookupInput = main.querySelector('#lookup-q');
+    main.classList.toggle('vs-lookup', !!lookupInput);
+    if (lookupInput) {
+      mark(main.firstElementChild, 'vs-lookup-head');
+      const searchSection = lookupInput.closest('section');
+      mark(searchSection, 'vs-lookup-search');
+      mark(searchSection?.parentElement, 'vs-lookup-body');
+      mark(lookupInput.parentElement, 'vs-lookup-field');
+      for (const section of searchSection?.parentElement.querySelectorAll(':scope > section') || []) {
+        if (section !== searchSection) mark(section, 'vs-lookup-results');
+      }
+    }
+    const profilePage = !lookupInput && location.pathname.startsWith('/lookup') && !!main.querySelector('[role="tablist"]');
+    main.classList.toggle('vs-user-dossier', profilePage);
+    if (profilePage) {
+      const head = mark(main.firstElementChild, 'vs-dossier-head');
+      mark(head?.querySelector('[role="tablist"]')?.parentElement, 'vs-dossier-tabs');
+      const actions = [...head.querySelectorAll('button')].find(b => b.textContent.trim() === 'New lookup')?.parentElement;
+      mark(actions, 'vs-dossier-actions');
+      for (const button of actions?.querySelectorAll('button') || []) {
+        button.classList.toggle('vs-dossier-new-lookup', button.textContent.trim() === 'New lookup');
+      }
+      for (const section of main.children[1]?.children || []) {
+        if (section.tagName !== 'SECTION') continue;
+        const heading = section.querySelector('h3')?.textContent.trim() || '';
+        if (/Identities.*usernames/i.test(heading)) mark(section, 'vs-dossier-identities');
+        if (/Staff notes/i.test(heading)) mark(section, 'vs-dossier-notes');
+      }
+
+      mark(actions?.parentElement, 'vs-dossier-heading-row');
+      const body = mark(main.children[1], 'vs-dossier-body');
+      for (const section of body?.children || []) {
+        if (section.tagName !== 'SECTION') continue;
+        section.classList.toggle('vs-dossier-identity', !!section.querySelector('dl'));
+        if (!section.querySelector('dl')) mark(section, 'vs-dossier-section');
+      }
+    }
+    const historyActive = profilePage && [...main.querySelectorAll('[role="tab"][aria-selected="true"]')].some(t => /^History/.test(t.textContent.trim()));
+    main.classList.toggle('vs-user-history', historyActive);
+    if (historyActive) {
+      const body = main.children[1];
+      const restrictions = [...body.querySelectorAll('section')].find(s => s.querySelector('h3')?.textContent.trim() === 'Report restrictions');
+      mark(restrictions, 'vs-history-restrictions');
+      const firstSource = body.querySelector('button[aria-pressed]');
+      mark(firstSource?.parentElement.parentElement, 'vs-history-sources');
+      for (const list of body.querySelectorAll('ol')) {
+        mark(list, 'vs-history-timeline'); mark(list.closest('section'), 'vs-history-records');
+      }
+      const emptyTitle = [...(restrictions?.querySelectorAll('div') || [])].find(d => d.children.length === 0 && d.textContent.trim() === 'Never restricted');
+      mark(emptyTitle?.parentElement, 'vs-history-unrestricted');
+    }
+    const serversPage = /^\/servers\/?$/.test(location.pathname);
+    main.classList.toggle('vs-servers', serversPage);
+    if (serversPage) {
+      mark(main.firstElementChild, 'vs-servers-head');
+      const refresh = [...main.firstElementChild.querySelectorAll('button')].find(b => b.textContent.trim() === 'Refresh');
+      if (refresh) {
+        mark(refresh, 'vs-servers-refresh');
+        refresh.setAttribute('aria-label', 'Refresh servers');
+        refresh.title = 'Refresh servers';
+        mark(refresh.parentElement, 'vs-servers-controls');
+      }
+
+      const body = mark(main.children[1], 'vs-servers-body');
+      mark(body?.children[0], 'vs-servers-metrics');
+      const grid=mark(body?.querySelector('.vs-servers-grid')||body?.children[1], 'vs-servers-grid');
+      updateServerFilters(main,grid);
+    }
+    const discordSearch = main.querySelector('#dl-q');
+    main.classList.toggle('vs-discord-lookup', !!discordSearch);
+    if (discordSearch) {
+      mark(main.firstElementChild, 'vs-discord-head');
+      const searchPanel = mark(discordSearch.closest('section'), 'vs-discord-search');
+      mark(searchPanel?.parentElement, 'vs-discord-body');
+      mark(discordSearch.parentElement, 'vs-discord-field');
+      for (const section of searchPanel?.parentElement.children || []) {
+        if (section !== searchPanel) mark(section, 'vs-discord-results');
+      }
+    }
+    const reportsPage = /^\/reports\/?$/.test(location.pathname);
+    main.classList.toggle('vs-player-reports', reportsPage);
+    if (reportsPage) {
+      mark(main.firstElementChild, 'vs-reports-head');
+      mark(main.children[1], 'vs-reports-body');
+      mark(main.querySelector('[role="tablist"]'), 'vs-reports-tabs');
+      const archive = [...main.querySelectorAll('table')].find(t => t.caption?.textContent.includes('Every decided report'));
+      if (archive) {
+        mark(archive, 'vs-reports-table');
+        mark(archive.parentElement, 'vs-reports-table-scroll');
+        const panel = mark(archive.parentElement.parentElement, 'vs-reports-archive');
+        mark(panel.firstElementChild, 'vs-reports-filters');
+        mark(panel.querySelector('input')?.parentElement, 'vs-reports-filter-field');
+        const density=mark(panel.querySelector('[aria-label="Row density"]'), 'vs-reports-density');
+        archive.classList.toggle('vs-reports-compact',[...(density?.querySelectorAll('button')||[])].some(b=>b.textContent.trim()==='Compact'&&b.getAttribute('aria-pressed')==='true'));
+      }
+
+      for(const section of main.querySelectorAll('section'))if(section.querySelector('h3')?.textContent.trim()==='Information requested'){
+        mark(section,'vs-report-followup');const list=section.lastElementChild?.firstElementChild;mark(list,'vs-report-followup-list');
+        for(const entry of list?.children||[]){mark(entry,'vs-report-followup-entry');for(const child of entry.children){const text=child.textContent.trim();if(/^Reporter replied/.test(text))mark(child,'vs-report-followup-reply');if(/^Waiting for a reply until/.test(text))mark(child,'vs-report-followup-deadline');}}
+      }
+      const columns = main.children[1]?.querySelector('.vd-cols');
+      mark(columns, 'vs-reports-columns');
+      mark(columns?.firstElementChild, 'vs-reports-queue');
+      mark(columns?.children[1], 'vs-reports-review');
+      const review = columns?.children[1]?.firstElementChild;
+      if (review?.querySelector('a[href^="/lookup/"]')) {
+        mark(columns, 'vs-reports-populated');
+        mark(review, 'vs-report-sheet');
+        mark(review.children[0], 'vs-report-identity');
+        mark(review.children[1], 'vs-report-actions');
+        mark(review.children[2], 'vs-report-statement');
+        const restrictions = [...review.querySelectorAll('section')].find(n => n.querySelector('h3')?.textContent.trim() === 'Report restrictions');
+        if (restrictions) {
+          mark(restrictions, 'vs-report-context');
+          let toggle = review.querySelector('.vs-report-context-toggle');
+          if (!toggle) {
+            toggle = document.createElement('button');
+            toggle.type = 'button'; toggle.className = 'vs-report-context-toggle';
+            toggle.textContent = 'Reporter context'; toggle.setAttribute('aria-expanded','false');
+            toggle.addEventListener('click', () => {
+              const open = review.classList.toggle('vs-report-context-open');
+              toggle.setAttribute('aria-expanded', String(open));
+            });
+            review.insertBefore(toggle, restrictions);
+          }
+        }
+      }
+
+    }
+    const conversation = main.querySelector('[role="tablist"][aria-label="Ticket messages"]')?.closest('section');
+    const inspector = main.querySelector('section[aria-label="Ticket details"]');
+    main.classList.toggle('vs-ticket-view', !!conversation && !!inspector);
+    if (!conversation || !inspector) main.classList.remove('vs-imessage','vs-im-details-open','vs-im-tools-open');
+    if (conversation && inspector) {
+      mark(conversation, 'vs-conversation'); mark(inspector, 'vs-ticket-inspector');
+      const grid = mark(conversation.parentElement, 'vs-ticket-workspace');
+      const flow = mark(grid.parentElement, 'vs-ticket-flow');
+      mark(flow?.parentElement, 'vs-ticket-view-body');
+      mark(main.querySelector('nav[aria-label="Breadcrumb"]')?.parentElement, 'vs-ticket-view-head');
+      const sla = mark(main.querySelector('[aria-label="Service levels"]'), 'vs-ticket-sla');
+      for (const notice of flow.children) {
+        if (notice !== grid && notice !== sla && (notice.matches('[role=note],[role=alert]') || /var\(--(?:info|warning)-soft\)/.test(notice.style.background))) {
+          mark(notice, 'vs-ticket-notice');
+          notice.classList.toggle('vs-ticket-notice-warning', /warning/.test(notice.style.background));
+        }
+      }
+      mark(conversation.firstElementChild, 'vs-conversation-tabs');
+      mark(conversation.querySelector('[aria-label="Show in the conversation"]'), 'vs-message-filters');
+      const list = mark(conversation.querySelector('ol'), 'vs-message-list');
+      mark(list?.parentElement, 'vs-message-scroll');
+      mark(conversation.querySelector('[aria-label="Reply"]'), 'vs-ticket-reply');
+      for (const row of list?.children || []) {
+        const isMessage = ['row', 'row-reverse'].includes(row.style.flexDirection) && !!row.querySelector(':scope > div');
+        row.classList.toggle('vs-message-event', !isMessage);
+        row.classList.toggle('vs-message-row', isMessage);
+        if (!isMessage) continue;
+        const outgoing = row.style.flexDirection === 'row-reverse';
+        row.classList.toggle('vs-message-out', outgoing);
+        const group = mark(row.querySelector(':scope > div'), 'vs-message-group');
+        if (!group) continue;
+        mark(group.firstElementChild, 'vs-message-meta');
+        // Quoted replies insert a preview between the sender and bubble.
+        // Identify the native painted body, rather than relying on child order.
+        for (const node of group.querySelectorAll('[class*="vs-message-"]')) {
+          for (const cls of [...node.classList]) if (/^vs-message-(bubble|cluster|piece|content|actions|quote)$/.test(cls)) node.classList.remove(cls);
+        }
+        const bubble = mark([...group.children].filter(el => el.tagName === 'DIV' && el.style.background && el.style.padding).pop(), 'vs-message-bubble');
+        if (bubble) for (const child of group.children) {
+          if (child !== bubble && child !== group.firstElementChild) mark(child, 'vs-message-quote');
+        }
+        if (bubble) {
+          const internal = /warning|caution/.test(bubble.style.background) || /\b(internal note|private note)\b/i.test(group.firstElementChild?.textContent || '');
+          row.classList.toggle('vs-message-note', internal);
+          const replies = bubble.querySelectorAll('button[aria-label="Reply to this message"]');
+          const pieces = new Set();
+          if (replies.length > 1) for (const button of replies) {
+            let piece = button;
+            while (piece.parentElement && piece.parentElement !== bubble) piece = piece.parentElement;
+            if (piece.parentElement === bubble) pieces.add(piece);
+          }
+          const clustered = pieces.size > 1;
+          bubble.classList.toggle('vs-message-cluster', clustered);
+          if (clustered) {
+            bubble.classList.remove('vs-message-content', 'vs-message-actions');
+            for (const piece of pieces) mark(piece, 'vs-message-piece');
+          }
+          if (!clustered) {
+            mark(bubble.firstElementChild, 'vs-message-content');
+            if (bubble.children.length > 1) mark(bubble.lastElementChild, 'vs-message-actions');
+          } else {
+            for (const piece of pieces) piece.classList.remove('vs-message-content', 'vs-message-actions');
+          }
+        }
+      }
+      for (const section of inspector.querySelectorAll(':scope > div > section')) {
+        for (const field of section.children) if (field.style.display === 'grid') mark(field, 'vs-ticket-field');
+      }
+    }
+    if (conversation && inspector) modernMessaging(main, conversation, inspector);
+    const statistics = main.querySelector('table[aria-label="Recent infractions"]') || [...main.querySelectorAll('table')].find(t => t.querySelector('caption')?.textContent.trim() === 'Recent infractions');
+    const isStats = !!statistics && main.querySelector('h1')?.textContent.trim() === 'LiveShield statistics';
+    main.classList.toggle('vs-stats', !!isStats);
+    if (isStats) {
+      const head = mark(main.querySelector('nav[aria-label="Breadcrumb"]')?.parentElement, 'vs-stats-head');
+      const body = mark(main.children[1], 'vs-stats-body');
+      mark(body?.children[0], 'vs-stats-metrics');
+      const columns = mark(body?.children[1], 'vs-stats-columns');
+      for (const col of columns?.children || []) mark(col, 'vs-stats-column');
+      mark(columns?.children[0]?.children[0], 'vs-stats-chart');
+      mark(statistics.parentElement, 'vs-stats-table-scroll');
+      mark(statistics.parentElement.parentElement, 'vs-stats-records');
+      mark(columns?.children[1]?.children[0], 'vs-stats-queues');
+      mark(columns?.children[1]?.children[1], 'vs-stats-activity');
+      mark(head?.querySelector('select')?.parentElement.parentElement, 'vs-stats-controls');
+    }
+    const ticketTable = [...main.querySelectorAll('table')].find(t => {
+      const headings = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim().toUpperCase());
+      return headings.includes('SUBJECT') && headings.includes('STATUS') && headings.includes('REQUESTER');
+    });
+    main.classList.toggle('vs-tickets', !!ticketTable);
+    if (ticketTable) {
+      const scroll = mark(ticketTable.parentElement, 'vs-ticket-scroll');
+      const panel = mark(scroll.parentElement, 'vs-ticket-panel');
+      mark(panel.parentElement.parentElement, 'vs-ticket-content');
+      const filters = mark(scroll.previousElementSibling, 'vs-ticket-filters');
+      mark(main.querySelector('nav[aria-label="Breadcrumb"]')?.parentElement, 'vs-ticket-head');
+      const advanced = ['Type','Team','Tag','Channel'];
+      for (const select of filters.querySelectorAll('select')) {
+        const label = select.getAttribute('aria-label');
+        mark(select.parentElement, 'vs-filter-' + label?.toLowerCase());
+        if (advanced.includes(label)) mark(select.parentElement, 'vs-filter-extra');
+      }
+      mark(filters.querySelector('input:not([type="checkbox"])')?.parentElement, 'vs-ticket-search');
+      mark(filters.querySelector('input[type="checkbox"]')?.closest('label'), 'vs-filter-extra');
+      let more = filters.querySelector('.vs-more-filters');
+      if (!more) {
+        more = document.createElement('button'); more.type = 'button'; more.className = 'vs-more-filters';
+        more.setAttribute('aria-expanded', 'false');
+        more.addEventListener('click', () => {
+          const open = filters.classList.toggle('vs-filters-open');
+          more.setAttribute('aria-expanded', String(open));
+        });
+        filters.append(more);
+      }
+      const active = [...filters.querySelectorAll('.vs-filter-extra select')].filter(s => s.selectedIndex > 0).length + (filters.querySelector('.vs-filter-extra input[type="checkbox"]')?.checked ? 1 : 0);
+      const caption = 'More filters' + (active ? ' · ' + active : '');
+      if (more.textContent !== caption) more.textContent = caption;
+      mark(ticketTable, 'vs-dispatch-table');
+      const headings = [...ticketTable.querySelectorAll('thead tr:first-child > *')].map(h => h.textContent.trim().toLowerCase());
+      for (const row of ticketTable.tBodies[0]?.rows || []) {
+        if (row.querySelector('td[colspan]')) continue;
+        mark(row, 'vs-dispatch-card');
+        for (const [i, cell] of [...row.cells].entries()) {
+          cell.classList.remove('vs-ticket-secondary');
+          const field = headings[i] || 'select';
+          mark(cell, 'vs-dispatch-' + field.replace(/[^a-z]/g, ''));
+          if (field === 'priority') {
+            const value = cell.textContent.trim().toLowerCase();
+            const key = /urgent/.test(value) ? 'urgent' : /high/.test(value) ? 'high' : /medium/.test(value) ? 'medium' : /low/.test(value) ? 'low' : /triage/.test(value) ? 'triage' : 'none';
+            if (cell.dataset.vsPriority !== key) cell.dataset.vsPriority = key;
+          }
+          if (field === 'sla') {
+            const missing = !cell.textContent.trim() || /^[—–-]$/.test(cell.textContent.trim());
+            cell.classList.toggle('vs-dispatch-no-sla', missing);
+          }
+          if (field === 'status') {
+            const status = cell.textContent.trim();
+            const key = /new/i.test(status) ? 'new' : /on hold/i.test(status) ? 'hold' :
+              /closed/i.test(status) ? 'closed' : /solved|completed/i.test(status) ? 'solved' :
+              /waiting|pending|monitoring|verification/i.test(status) ? 'pending' : /open/i.test(status) ? 'open' : 'other';
+            if (row.dataset.vsStatus !== key) row.dataset.vsStatus = key;
+          }
+
+          if (cell.title !== cell.textContent.trim()) cell.title = cell.textContent.trim();
+        }
+      }
+      ticketTable.classList.toggle('vs-ticket-empty', !!ticketTable.querySelector('tbody td[colspan]'));
+    }
+    // Native informational badges, not capsule buttons, inputs or content cards.
+    for (const badge of document.querySelectorAll('main span[style], [role="dialog"] span[style]')) {
+      if (badge.style.display !== 'inline-flex' || badge.style.height !== '18px' || !badge.style.fontSize) continue;
+      // These cells already supply their own status, priority and clock treatments.
+      if (badge.closest('td.vs-dispatch-status,td.vs-dispatch-priority,td.vs-dispatch-sla')) {
+        badge.classList.remove('vs-modern-badge', 'vs-dispatch-priority');
+        delete badge.dataset.vsPriority;
+        continue;
+      }
+      mark(badge, 'vs-modern-badge');
+      const text = badge.textContent.trim().toLowerCase();
+      const priority = /^(none|low|medium|high|urgent|awaiting triage)$/.test(text);
+      badge.classList.toggle('vs-dispatch-priority', priority);
+      if (priority) {
+        const key = text === 'awaiting triage' ? 'triage' : text;
+        if (badge.dataset.vsPriority !== key) badge.dataset.vsPriority = key;
+      }
+    }
+    const composer = document.querySelector('[role="dialog"][aria-label="Raise a task"]');
+    if (composer && composer.querySelector('#t-type') && composer.querySelector('#t-title')) {
+      mark(composer, 'vs-composer');
+      const form = composer.querySelector('#t-type').closest('[role="dialog"] > div > div');
+      if (form) {
+        mark(form, 'vs-compose-grid'); mark(form.parentElement, 'vs-compose-scroll');
+        for (const group of form.children) {
+          const label = group.querySelector(':scope > label')?.textContent.trim().replace(/\s*\*$/, '');
+          const key = {Type:'type', Title:'title', Remarks:'remarks', Priority:'priority', 'Assign to':'assign', Due:'due'}[label];
+          if (key) mark(group, 'vs-compose-' + key);
+          const last = group.lastElementChild;
+          if (last?.tagName === 'DIV' && !last.children.length && last.textContent.trim()) mark(last, 'vs-compose-hint');
+        }
+      }
+    }
+    const detailHead = main.querySelector('h1')?.closest('main > div');
+    if (detailHead) detailHead.classList.toggle('vs-detail-head', !!detailHead.querySelector('nav[aria-label="Breadcrumb"]'));
+    const caseSection = main.querySelector('section:has(select[aria-label="Priority"]):has(dl):has(ol)');
+    main.classList.toggle('vs-case-page', !!caseSection);
+    if (caseSection) {
+      mark(detailHead, 'vs-case-head');
+      mark(caseSection, 'vs-case'); mark(caseSection.parentElement, 'vs-case-wrap');
+      const fields = caseSection.querySelector('dl');
+      const meta = fields?.parentElement;
+      mark(meta, 'vs-case-meta'); mark(fields?.nextElementSibling, 'vs-case-remarks');
+      mark(caseSection.querySelector('ol')?.parentElement, 'vs-case-activity');
+      mark(caseSection.querySelector('select[aria-label="Priority"]')?.closest('section > div'), 'vs-case-actions');
+    }
+    const views = main.querySelector('[aria-label="Task view"]');
+    const tasks = !!views;
+    main.classList.toggle('vs-tasks', tasks);
+    // Remove page-specific markers after SPA navigation reuses the main container.
+    if (!tasks) {
+      main.querySelectorAll('[class*="vs-task"],.vs-status,.vs-counts,.vs-raise,.vs-empty,.vs-empty-grid').forEach(el => {
+        for (const cls of [...el.classList]) if (/^vs-(task|status|counts|raise|empty)/.test(cls)) el.classList.remove(cls);
+      });
+      return;
+    }
+    mark(views, 'vs-task-views'); mark(views.parentElement, 'vs-task-body');
+    const heading = main.querySelector('h1');
+    const head = heading?.closest('main > div');
+    mark(head, 'vs-task-head');
+    if (heading) mark(heading.parentElement.parentElement.children[1], 'vs-counts');
+    const raise = head && [...head.querySelectorAll('button')].find(b => b.textContent.trim() === 'Raise task');
+    mark(raise, 'vs-raise');
+    const status = views.nextElementSibling;
+    if (status?.querySelector('button[aria-pressed]')) mark(status, 'vs-status');
+    const grid = status?.nextElementSibling;
+    if (grid) {
+      // Only tag the verified empty-state card; real task cards retain their contents.
+      const empty = [...grid.children].find(el => /^Nothing active here/.test(el.textContent.trim()));
+      grid.classList.toggle('vs-empty-grid', !!empty);
+      if (empty) mark(empty, 'vs-empty');
+    }
+  }
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  }
+  const observer = new MutationObserver(schedule);
+  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-current','aria-pressed','aria-selected','aria-label','data-collapsed','aria-valuenow','aria-valuetext','aria-valuemin','aria-valuemax']});
+  window.addEventListener('popstate', schedule);
+  document.addEventListener('change', schedule);
+  update();
+  if (typeof GM_registerMenuCommand === 'function') {
+    GM_registerMenuCommand('Toggle Volute skin', () => { enabled = !enabled; update(); });
+  }
+})();
