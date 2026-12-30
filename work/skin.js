@@ -764,6 +764,33 @@
         }
       }
     }
+    if(page==='infractions'){
+      const section=body.querySelector(':scope > section');
+      const content=section?.querySelector(':scope > div');
+      const controls=content?.firstElementChild;
+      if(controls && controls.querySelector('select,button[aria-pressed]')){
+        mark(section,'vs-infractions');
+        mark(controls,'vs-inf-content');
+        for(const row of controls.children){
+          if(row.querySelector('table'))continue;
+          if(row.querySelector('select'))mark(row,'vs-inf-selects');
+          if(row.querySelector('button[aria-pressed]'))mark(row,'vs-inf-dates');
+        }
+      }
+      for(const search of body.querySelectorAll('.vs-mod-toolbar input:is([type=text],[type=search])')){
+        mark(search.parentElement,'vs-inf-search');
+      }
+      for(const table of body.querySelectorAll('.vs-mod-table')){
+        const headers=[...table.querySelectorAll('thead tr:first-child > th')];
+        const widths=headers.length===9?[14,15,7,12,10,10,10,12,10]:
+          headers.length===8?[15,17,12,10,11,11,13,11]:null;
+        table.classList.toggle('vs-inf-fit',!!widths);
+        if(widths)headers.forEach((th,i)=>{
+          const width=widths[i]+'%';
+          if(th.style.getPropertyValue('--vs-col')!==width)th.style.setProperty('--vs-col',width);
+        });
+      }
+    }
     if(page==='staff')mark(body.querySelector(':scope > div:first-child > .vd-cols'),'vs-mod-metrics');
     if(page==='ticket-review'||page==='support/qa'){
       const metrics=mark(body.querySelector(':scope > .vd-cols'),'vs-mod-metrics');
