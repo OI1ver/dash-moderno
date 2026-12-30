@@ -1392,17 +1392,32 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 .vs-enabled .vs-main.vs-imessage .vs-im-reported[aria-disabled=true] {cursor:default!important}
 .vs-enabled .vs-main.vs-imessage .vs-neighbours button svg {display:block!important;margin:0!important}
 
+/* Extend the scroll viewport to the window edge, keeping the glass inset. */
+.vs-enabled .vs-main.vs-imessage:not(.vs-im-tools-open) .vs-ticket-view-body:has(.vs-conversation:not(.vs-staff-active) .vs-im-reply) {
+  --vs-thread-top:86px; /* 76px dashboard header plus 10px top padding */
+  padding-bottom:0!important;
+}
+@media(max-width:600px){
+  .vs-enabled .vs-main.vs-imessage:not(.vs-im-tools-open) .vs-ticket-view-body:has(.vs-conversation:not(.vs-staff-active) .vs-im-reply) {
+    --vs-thread-top:84px;
+  }
+}
+.vs-enabled .vs-main.vs-imessage:not(.vs-im-tools-open) .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) {
+  height:calc(100dvh - var(--vs-thread-top,86px))!important;
+  --vs-reply-inset:calc(104px - var(--vs-thread-top,86px));
+  box-sizing:border-box;
+}
 /* The thread scrolls behind the glass. Only its end needs clearance. */
 .vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active) .vs-im-reply {
-  position:absolute!important;inset:auto 0 0!important;width:auto!important;
+  position:absolute!important;inset:auto 0 var(--vs-reply-inset,0px)!important;width:auto!important;
   margin:0!important;z-index:8;box-sizing:border-box;backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
 }
 .vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) .vs-message-scroll {
-  padding-bottom:calc(var(--vs-reply-height,44px) + 54px)!important;
-  scroll-padding-bottom:calc(var(--vs-reply-height,44px) + 54px);
+  padding-bottom:calc(var(--vs-reply-height,44px) + var(--vs-reply-inset,0px) + 54px)!important;
+  scroll-padding-bottom:calc(var(--vs-reply-height,44px) + var(--vs-reply-inset,0px) + 54px);
 }
 .vs-enabled .vs-main.vs-imessage .vs-conversation:not(.vs-staff-active):has(.vs-im-reply) .vs-latest {
-  bottom:calc(var(--vs-reply-height,44px) + 50px)!important;
+  bottom:calc(var(--vs-reply-height,44px) + var(--vs-reply-inset,0px) + 50px)!important;
 }
 .vs-enabled .vs-main.vs-imessage .vs-im-name .vs-im-username {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
