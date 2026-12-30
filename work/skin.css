@@ -1753,3 +1753,40 @@ html.vs-enabled .vs-infractions .vs-inf-fit td:nth-child(2) a span[style*="text-
   white-space:normal!important;overflow-wrap:anywhere!important;overflow:visible!important;
   text-overflow:clip!important;font-size:12px!important;min-width:0!important;
 }
+
+/* Staff directory. Keep the native typeahead and filter icons inside a single focus ring. */
+html.vs-enabled main[data-vs-moderation=staff] {
+  & .vs-mod-body {padding-top:12px!important;gap:12px!important}
+  & .vs-staff-duplicate {display:none!important}
+  & .vs-mod-metrics > div {padding:12px 14px!important;gap:4px!important}
+  & .vs-mod-metrics > div > span:nth-child(2) {font-size:22px!important}
+  & .vs-mod-toolbar {padding:10px 14px!important;gap:7px!important;align-items:center!important}
+  & :is(.vs-mod-head,.vs-mod-toolbar) div:has(> span[role=presentation] + input) {
+    display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;
+    max-width:100%!important;height:36px!important;box-sizing:border-box!important;padding:0 12px!important;
+    border:1px solid var(--mod-edge)!important;border-radius:20px!important;
+    background:var(--mod-panel)!important;box-shadow:none!important;
+    &:focus-within {outline:2px solid var(--mod-accent)!important}
+    & > input {
+      flex:1 1 0%!important;min-width:0!important;min-height:0!important;height:100%!important;
+      padding:0!important;border:0!important;background:transparent!important;outline:0!important;box-shadow:none!important;
+    }
+  }
+  & .vs-mod-head div:has(> div > span[role=presentation] + input) {width:min(340px,100%)!important;max-width:100%!important}
+  & .vs-mod-toolbar > div:has(> input) {flex:1 1 190px!important;max-width:320px!important}
+  & .vs-mod-toolbar > div:has(> select) {
+    background:none!important;box-shadow:none!important;border:0!important;height:36px!important;max-width:100%;
+    & > select {height:100%!important;width:100%!important;appearance:none!important}
+  }
+  & .vs-mod-toolbar > [role=group] {border-radius:20px!important;padding:3px!important}
+  & .vs-mod-toolbar > span:has(> button) {
+    background:transparent!important;border:0!important;height:auto!important;
+    & > button {
+      height:29px!important;padding:0 10px!important;background:var(--mod-panel)!important;
+      border:1px solid var(--mod-edge)!important;color:var(--mod-muted)!important;
+    }
+    & > button:is(:hover,[aria-pressed=true]) {
+      color:var(--mod-accent)!important;background:var(--mod-hover)!important;border-color:var(--mod-accent)!important;
+    }
+  }
+}

@@ -791,7 +791,17 @@
         });
       }
     }
-    if(page==='staff')mark(body.querySelector(':scope > div:first-child > .vd-cols'),'vs-mod-metrics');
+    if(page==='staff'){
+      const metrics=mark(body.querySelector(':scope > div:first-child > .vd-cols'),'vs-mod-metrics');
+      const summary=metrics?.nextElementSibling;
+      if(summary){
+        const key=node=>node.textContent.toLowerCase().replace(/[\s_·]+/g,'');
+        const roles=[...summary.children].slice(1);
+        const filters=new Set([...body.querySelectorAll('.vs-mod-toolbar > span > button')].map(key));
+        summary.classList.toggle('vs-staff-duplicate',roles.length>0 && !summary.querySelector('button,a,input') &&
+          roles.every(role=>filters.has(key(role))));
+      }
+    }
     if(page==='ticket-review'||page==='support/qa'){
       const metrics=mark(body.querySelector(':scope > .vd-cols'),'vs-mod-metrics');
       const empty=metrics?.nextElementSibling;
