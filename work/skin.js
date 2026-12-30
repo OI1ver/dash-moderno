@@ -351,6 +351,38 @@
     if(wrapper)for(const child of wrapper.children){if(child.style.position==='relative'&&!child.classList.contains('vs-im-composer-footer'))mark(child,'vs-im-editor');}
   }
 
+  function updateReportNav(columns,rows,review){
+    let nav=columns.parentElement.querySelector(':scope > .vs-report-nav');
+    if(!review || !rows.length){nav?.remove();return;}
+    if(!nav){
+      nav=document.createElement('div');
+      nav.className='vs-report-nav';
+      nav.setAttribute('role','group');
+      nav.setAttribute('aria-label','Report navigation');
+      nav.innerHTML='<button type="button" aria-expanded="false">Browse reports</button><span aria-live="polite"></span><button type="button" aria-label="Previous report">←</button><button type="button" aria-label="Next report">→</button>';
+      columns.before(nav);
+    }
+    const [toggle,count,prev,next]=nav.children;
+    const current=rows.findIndex(row=>row.classList.contains('vs-report-selected'));
+    const label=current<0?rows.length+' shown':(current+1)+' of '+rows.length;
+    if(count.textContent!==label)count.textContent=label;
+    const expand=open=>{
+      setAttr(toggle,'aria-expanded',String(open));
+      const text=open?'Hide reports':'Browse reports';
+      if(toggle.textContent!==text)toggle.textContent=text;
+    };
+    toggle.onclick=()=>expand(toggle.getAttribute('aria-expanded')!=='true');
+    nav.onkeydown=e=>{if(e.key==='Escape'){expand(false);toggle.focus();}};
+    prev.disabled=current<=0;
+    next.disabled=current<0 || current===rows.length-1;
+    prev.onclick=()=>rows[current-1]?.click();
+    next.onclick=()=>rows[current+1]?.click();
+    if(nav.activeRow!==rows[current]){
+      nav.activeRow=rows[current];
+      expand(false);
+    }
+  }
+
   function updateReportQueue(columns,review){
     const rows=[...columns.firstElementChild.querySelectorAll(':scope > [href]')];
     const identity=review?.firstElementChild;
@@ -372,6 +404,7 @@
         setAttr(meta,'data-summary',meta.textContent.replace(/^\s*·\s*/,''));
       }else meta?.removeAttribute('data-summary');
     }
+    updateReportNav(columns,rows,review);
     if(!review)return;
     const key=selected||player;
     if(key && review.dataset.vsReport!==key){
@@ -960,6 +993,7 @@
         for(const entry of list?.children||[]){mark(entry,'vs-report-followup-entry');for(const child of entry.children){const text=child.textContent.trim();if(/^Reporter replied/.test(text))mark(child,'vs-report-followup-reply');if(/^Waiting for a reply until/.test(text))mark(child,'vs-report-followup-deadline');}}
       }
       const columns = main.children[1]?.querySelector('.vd-cols');
+      if(!columns)main.querySelector('.vs-report-nav')?.remove();
       mark(columns, 'vs-reports-columns');
       mark(columns?.firstElementChild, 'vs-reports-queue');
       mark(columns?.children[1], 'vs-reports-review');
