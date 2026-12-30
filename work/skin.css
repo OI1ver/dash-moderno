@@ -2127,3 +2127,57 @@ html.vs-enabled main[data-vs-moderation=captures] {
     & :is(.vs-retention-toggle,[data-capture-action]):active {scale:.97}
   }
 }
+
+/* Individual evidence viewer. Leave the native transcript and copy controls intact. */
+html.vs-enabled main[data-vs-moderation=capture] {
+  flex:1 1 0%;min-width:0;
+  & .vs-mod-head > div:has(h1) {flex-wrap:wrap!important;gap:12px!important;align-items:flex-start!important}
+  & .vs-mod-head h1 {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  & .vs-mod-head p {margin:5px 0 9px!important;color:var(--mod-muted)!important}
+  & .vs-mod-head p + div {flex-wrap:wrap!important;gap:7px!important}
+  & .vs-mod-head p + div > span {border-radius:16px!important;font-size:12px!important}
+  & .vs-mod-head [data-capture-action] {
+    padding:0 16px!important;height:36px!important;border-radius:20px!important;
+    background:var(--mod-panel)!important;border:1px solid var(--mod-edge)!important;color:var(--vs-color-f2f3f8)!important;
+    &[data-capture-action=delete] {color:var(--vs-color-ff737a)!important}
+    &:hover {border-color:currentColor!important}
+  }
+  & .vs-mod-body > section {
+    min-width:0;border:1px solid var(--mod-edge)!important;border-radius:18px!important;
+    background:var(--mod-panel)!important;box-shadow:0 4px 16px #00000008!important;
+    & > header {padding:14px 18px!important;background:transparent!important;border-bottom:1px solid var(--mod-edge)!important}
+    & h3 {margin:0!important;font-size:15px!important;font-weight:600!important}
+    & > header h3 + div {color:var(--mod-muted)!important;font-size:12px!important}
+    & > div:has(> dl) {padding:16px 18px!important;container-type:inline-size}
+    & dl {
+      margin:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:14px 22px!important;
+      & > div {min-width:0}
+      & > div:nth-child(n+5) {grid-column:1/-1}
+      & dt {color:var(--mod-muted)!important;letter-spacing:.07em;font-size:10px!important}
+      & dd {margin:4px 0 0!important;font-size:13px!important;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+      & dd span {min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
+      & dd button {flex:none}
+    }
+    & dl + p {margin:14px 0 0!important;color:var(--mod-muted)!important;font-size:12px!important}
+    @container (min-width:900px) {
+      & dl {grid-template-columns:repeat(4,minmax(0,1fr))!important}
+      & dl > div:nth-child(5) {grid-column:span 2}
+      & dl > div:nth-child(6) {grid-column:span 2}
+    }
+    @container (max-width:480px) {& dl {grid-template-columns:minmax(0,1fr)!important}}
+  }
+  & .vs-capture-messages > div > div:has(> div > strong) {
+    min-width:0;padding:13px 18px!important;gap:6px!important;overflow-wrap:anywhere;border-top-color:var(--mod-edge)!important;
+    & > span:first-child {padding-left:9px;border-left:2px solid var(--mod-accent);color:var(--mod-muted)!important;font-size:12px!important}
+    & > div:has(> strong) {display:flex;flex-wrap:wrap!important;align-items:baseline;gap:4px 9px!important;font-variant-numeric:tabular-nums}
+    & strong {font-size:13px!important}
+    & > div:has(> strong) > span {font-size:12px!important;color:var(--mod-muted)!important}
+    & > div:has(> strong) + div {font-size:14px!important;line-height:1.55!important}
+    &:hover {background:var(--mod-hover)!important}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    & .vs-mod-body > section {animation:vs-report-arrive .22s ease-out}
+    & .vs-capture-messages > div > div, & [data-capture-action] {transition:background-color .16s,border-color .16s}
+  }
+}

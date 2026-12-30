@@ -919,10 +919,11 @@
     }
   }
 
-  const moderationPages=new Set(['captures','infractions','appeals','ticket-review','support/qa','staff',
+  const moderationPages=new Set(['capture','captures','infractions','appeals','ticket-review','support/qa','staff',
     'all-checks','disclosures','audit-log','game-commands']);
   function styleModeration(main){
-    const page=location.pathname.replace(/^\/|\/$/g,'');
+    const route=location.pathname.replace(/^\/|\/$/g,'');
+    const page=route.startsWith('capture/')?'capture':route;
     if(!moderationPages.has(page)){main.removeAttribute('data-vs-moderation');return;}
     setAttr(main,'data-vs-moderation',page);
     // Checks and disclosures wrap their heading and content in one extra container.
@@ -930,6 +931,17 @@
     const heading=shell?.firstElementChild,body=shell?.children[1];
     if(!body||!heading?.querySelector('h1'))return;
     mark(heading,'vs-mod-head');mark(body,'vs-mod-body');
+    if(page==='capture'){
+      for(const button of heading.querySelectorAll('button')){
+        const action=button.textContent.trim().toLowerCase();
+        if(action==='share'||action==='delete')setAttr(button,'data-capture-action',action);
+      }
+      for(const section of body.querySelectorAll(':scope > section')){
+        const title=section.querySelector('header h3')?.textContent.trim();
+        section.classList.toggle('vs-capture-messages',title==='Messages');
+      }
+      return;
+    }
     if(page==='captures')styleCaptures(body);
     for(const table of body.querySelectorAll('table:has(thead)')){
       if(table.closest('[role=dialog],td'))continue;
