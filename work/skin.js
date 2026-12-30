@@ -101,6 +101,30 @@
       relation.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
     return relation;
   }
+  function updateReviewStatus(review){
+    const info=review.querySelector('.vs-report-identity > div');
+    const badge=info?.querySelector(':scope > div:first-child > span:nth-child(2)');
+    const status=badge?.textContent.trim();
+    if(status){
+      setAttr(review,'data-report-status',status);
+      const color=badge.style.color || getComputedStyle(badge).color;
+      if(review.style.getPropertyValue('--review-status')!==color)review.style.setProperty('--review-status',color);
+    }else review.removeAttribute('data-report-status');
+
+    const handler=info?.querySelector(':scope > div:nth-child(n+3):has(> span[role=presentation]:first-child)');
+    const name=handler?.textContent.trim().replace(/^@/,'');
+    const profile=name && /^[a-z0-9_]{3,20}$/i.test(name) && !/^(unassigned|unclaimed|none)$/i.test(name)
+      ? loadReportedProfile(name) : null;
+    const old=review.querySelector('.vs-handler-avatar');
+    if(old && (old.parentElement!==handler || old.getAttribute('src')!==profile?.avatar))old.remove();
+    if(profile?.avatar && !handler.querySelector('.vs-handler-avatar')){
+      const img=document.createElement('img');
+      img.className='vs-handler-avatar';img.alt='';img.referrerPolicy='no-referrer';
+      img.onload=()=>img.classList.add('vs-loaded');
+      img.src=profile.avatar;handler.append(img);
+    }
+  }
+
   function updateReviewPortraits(review){
     const identity=review.querySelector('.vs-report-identity');
     if(!identity)return;
@@ -1053,6 +1077,7 @@
         mark(review.children[1], 'vs-report-actions');
         mark(review.children[2], 'vs-report-statement');
         updateReviewPortraits(review);
+        updateReviewStatus(review);
         updateReportQueue(columns,review);
         const restrictions = [...review.querySelectorAll('section')].find(n => n.querySelector('h3')?.textContent.trim() === 'Report restrictions');
         if (!restrictions)review.querySelector('.vs-report-context-toggle')?.remove();

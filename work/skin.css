@@ -1942,3 +1942,25 @@ html.vs-enabled main.vs-player-reports .vs-report-sheet:has(.vs-review-pair) {
     & > button {flex:1 1 128px!important;justify-content:center!important;min-height:36px!important;min-width:max-content}
   }
 }
+
+/* Use the report's native status colour for the ticket-style corner tab. */
+html.vs-enabled main.vs-player-reports .vs-reports-review .vs-report-sheet[data-report-status] {
+  position:relative!important;border:2px solid var(--review-status)!important;
+  padding-top:34px!important;
+  &::before {
+    content:attr(data-report-status);position:absolute;top:-1px;right:-1px;
+    padding:6px 16px;border-radius:0 18px 0 10px;background:var(--review-status);
+    color:white;font-size:12px;font-weight:500;line-height:1.3;text-transform:uppercase;
+    max-width:85%;pointer-events:none;
+  }
+  & .vs-report-identity > div > div:first-child > span:nth-child(2) {
+    position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;
+    overflow:hidden!important;padding:0!important;white-space:nowrap;
+  }
+}
+html.vs-enabled .vs-report-identity .vs-handler-avatar {
+  display:none;order:-1;width:22px;height:22px;flex:none;object-fit:cover;
+  border-radius:50%;background:var(--vs-color-222430);box-shadow:0 0 0 1px var(--report-line);
+}
+html.vs-enabled .vs-report-identity .vs-handler-avatar.vs-loaded {display:block}
+html.vs-enabled .vs-report-identity div:has(> .vs-handler-avatar.vs-loaded) > span[role=presentation] {display:none!important}
