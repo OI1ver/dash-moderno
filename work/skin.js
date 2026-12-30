@@ -1069,6 +1069,7 @@
           mark(entry,'vs-report-followup-entry');
           for(const child of entry.children){
             const text=child.textContent.trim();
+            child.classList.toggle('vs-followup-author',/^Asked by\b/i.test(text) && child===entry.firstElementChild);
             child.classList.toggle('vs-report-followup-reply',/^Reporter replied\b/i.test(text) && !!child.children.length);
             child.classList.toggle('vs-report-followup-deadline',/^Waiting for a reply until/i.test(text));
           }

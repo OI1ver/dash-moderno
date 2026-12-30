@@ -1965,22 +1965,34 @@ html.vs-enabled .vs-report-identity .vs-handler-avatar {
 html.vs-enabled .vs-report-identity .vs-handler-avatar.vs-loaded {display:block}
 html.vs-enabled .vs-report-identity div:has(> .vs-handler-avatar.vs-loaded) > span[role=presentation] {display:none!important}
 
-/* Lead with the answer so a long staff template cannot bury it. */
-html.vs-enabled .vs-report-followup-entry {
-  min-width:0;overflow-wrap:anywhere;
+/* Information requests use the same sender sides, colours and tails as tickets. */
+html.vs-enabled .vs-report-followup .vs-report-followup-entry {
+  min-width:0;overflow-wrap:anywhere;border:0!important;padding:0!important;gap:6px!important;
+  &::before {content:none!important}
+  & > .vs-followup-author {align-self:flex-end;text-align:right}
+  & > .vs-followup-author, & > .vs-report-followup-reply > :first-child {
+    color:var(--report-muted)!important;font-size:12px!important;font-weight:500!important;margin:0 5px!important;
+  }
   & > .vs-report-followup-reply {
-    order:-1;--reply-ink:var(--info-fg,#398afa);
-    background:color-mix(in srgb,var(--reply-ink) 9%,var(--vs-color-1a1c25))!important;
-    border:1px solid color-mix(in srgb,var(--reply-ink) 32%,transparent)!important;
-    border-left:4px solid var(--reply-ink)!important;padding:14px 16px!important;
-    margin:0 0 4px!important;min-width:0;max-width:100%;box-sizing:border-box;
-    font-size:14px!important;line-height:1.55!important;overflow-wrap:anywhere!important;
-    & > :first-child {color:var(--reply-ink)!important;font-size:12px!important;font-weight:600!important;margin-bottom:6px!important}
-    & > :not(:first-child) {font-size:14px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;color:var(--vs-color-f2f3f8)!important}
+    display:flex!important;flex-direction:column;align-items:flex-start;gap:6px!important;
+    padding:0!important;margin:10px 0 0!important;border:0!important;background:none!important;min-width:0;
   }
-  &:has(> .vs-report-followup-reply) > :first-child:not(.vs-report-followup-reply)::before {
-    content:'Original request';display:block;font-size:12px;font-weight:600;color:var(--report-muted);margin-bottom:3px;
+  & > .vs-followup-author + :not(.vs-report-followup-reply,.vs-report-followup-deadline),
+  & > .vs-report-followup-reply > :nth-child(n+2) {
+    --bubble:var(--vs-color-222430);position:relative;isolation:isolate;box-sizing:border-box;
+    width:fit-content!important;max-width:min(88%,600px)!important;min-width:0;
+    background:var(--bubble)!important;color:var(--vs-color-f2f3f8)!important;
+    padding:12px 16px!important;border-radius:20px!important;margin:0!important;
+    font-size:14px!important;line-height:1.5!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+    &::after {content:'';position:absolute;bottom:0;left:-4px;width:17px;height:20px;background:var(--bubble);
+      mask:var(--vs-im-tail-in) center/100% 100% no-repeat;z-index:-1;pointer-events:none}
+    & a {color:inherit!important;text-decoration:underline;overflow-wrap:anywhere}
   }
+  & > .vs-followup-author + :not(.vs-report-followup-reply,.vs-report-followup-deadline) {
+    --bubble:#3295ff;align-self:flex-end;color:white!important;
+    &::after {left:auto;right:-4px;mask-image:var(--vs-im-tail-out)}
+  }
+  & > .vs-report-followup-deadline {align-self:center!important;margin-top:8px!important}
 }
 html.vs-enabled main.vs-player-reports .vs-reports-queue > [href][data-report-status] {
   position:relative!important;border:2px solid var(--review-status)!important;
