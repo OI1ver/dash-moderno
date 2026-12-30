@@ -885,6 +885,25 @@
       for(const row of cards){
         mark(row,'vs-capture-card');
         const info=row.firstElementChild;
+        // Keep the dashboard's wall time, including around midnight.
+        const stamp=info.lastElementChild?.textContent.match(/\b(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})\b/);
+        let time=row.querySelector(':scope > time.vs-capture-time');
+        if(stamp){
+          if(!time){
+            time=document.createElement('time');
+            time.className='vs-capture-time';
+            time.innerHTML='<span></span><strong></strong><b></b>';
+            info.after(time);
+          }
+          if(time.dateTime!==stamp[0].replace(' ','T')){
+            time.dateTime=stamp[0].replace(' ','T');
+            time.title=stamp[0];
+            const date=new Date(time.dateTime+'Z');
+            time.firstElementChild.textContent=date.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'});
+            time.children[1].textContent=date.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+            time.lastElementChild.textContent=stamp[4];
+          }
+        }else time?.remove();
         const badges=[...info.firstElementChild.children].map(el=>el.textContent).join(' ');
         const match=(!query||info.textContent.toLowerCase().includes(query)) &&
           (!filter.value || (filter.value==='attached'?/\bAttached\b/i:/Shared with you/i).test(badges));
