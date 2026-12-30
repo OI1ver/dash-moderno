@@ -96,6 +96,54 @@
       .then(result=>{const url=result.data?.[0]?.imageUrl;if(url&&/^https:\/\/[^/]*rbxcdn\.com\//i.test(url))entry.avatar=url; schedule();})
       .catch(()=>{entry.unavailable=true;schedule();});return entry;
   }
+  function reportFlag(){
+      const relation=document.createElement('span');relation.className='vs-im-report-relation';relation.setAttribute('aria-label','Reports');relation.title='Reports';
+      relation.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
+    return relation;
+  }
+  function updateReviewPortraits(review){
+    const identity=review.querySelector('.vs-report-identity');
+    if(!identity)return;
+    const link=identity.querySelector(':scope > div a[href^="/lookup/"]');
+    const reporter=review.querySelector('.vs-report-statement > div:nth-child(2) > div:first-child > strong')?.textContent.trim();
+    const player=link?.textContent.trim();
+    let pair=identity.querySelector('.vs-review-pair');
+    if(!reporter || !player){pair?.remove();return;}
+    const names=[reporter,player];
+    const key=JSON.stringify(names);
+    if(pair?.dataset.people!==key){
+      pair?.remove();
+      pair=document.createElement('span');
+      pair.className='vs-review-pair';
+      pair.dataset.people=key;
+      names.forEach((name,i)=>{
+        if(i)pair.append(reportFlag());
+        const person=document.createElement('a');
+        person.className='vs-review-person';
+        person.innerHTML='<span class="vs-review-face"><span></span></span><span class="vs-review-name"><strong></strong></span><small></small>';
+        person.querySelector('.vs-review-face span').textContent=name.slice(0,2).toUpperCase();
+        person.querySelector('strong').textContent=name;
+        person.querySelector('small').textContent=i?'Reported player':'Reporter';
+        pair.append(person);
+      });
+      identity.append(pair);
+    }
+    [pair.firstElementChild,pair.lastElementChild].forEach((person,i)=>{
+      const profile=/^[a-z0-9_]{3,20}$/i.test(names[i])?loadReportedProfile(names[i]):null;
+      const face=person.firstElementChild;
+      if(profile?.avatar && !face.querySelector('img')){
+        const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
+        img.onerror=()=>{img.hidden=true;};
+        img.src=profile.avatar;face.append(img);
+      }
+      if(i)setAttr(person,'href',link.getAttribute('href'));
+      else if(profile?.id){
+        setAttr(person,'href','https://www.roblox.com/users/'+profile.id+'/profile');
+        person.target='_blank';person.rel='noopener noreferrer';
+      }
+    });
+  }
+
   function updateReportProfiles(main, inspector, head, state) {
     // Requester history can contain unrelated Community Report entries.
     const breadcrumb=main.querySelector('nav[aria-label="Breadcrumb"]');
@@ -109,8 +157,7 @@
     let pair=head.querySelector('.vs-im-report-pair');
     if(!report || !state.reportedUsernames?.length){if(pair)pair.replaceWith(pair.querySelector('.vs-im-person:not(.vs-im-reported)'));head.classList.remove('vs-im-report-header');return;}
     if(!pair){pair=document.createElement('div');pair.className='vs-im-report-pair';const requester=head.querySelector('.vs-im-person');requester.before(pair);pair.append(requester);
-      const relation=document.createElement('span');relation.className='vs-im-report-relation';relation.setAttribute('aria-label','Reports');relation.title='Reports';
-      relation.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
+      const relation=reportFlag();
       const target=document.createElement('a');target.className='vs-im-person vs-im-reported';
       const portrait=document.createElement('span');portrait.className='vs-im-reported-portrait';const image=document.createElement('img');image.className='vs-im-reported-avatar';image.alt='';image.hidden=true;const fallback=document.createElement('span');fallback.className='vs-im-reported-initials';portrait.append(image,fallback);
       const name=document.createElement('span');name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-reported-name';name.append(label,messageIcon('imgRequesterDisclosure'));target.append(portrait,name);pair.append(relation,target);
@@ -1005,6 +1052,7 @@
         mark(review.children[0], 'vs-report-identity');
         mark(review.children[1], 'vs-report-actions');
         mark(review.children[2], 'vs-report-statement');
+        updateReviewPortraits(review);
         updateReportQueue(columns,review);
         const restrictions = [...review.querySelectorAll('section')].find(n => n.querySelector('h3')?.textContent.trim() === 'Report restrictions');
         if (!restrictions)review.querySelector('.vs-report-context-toggle')?.remove();
