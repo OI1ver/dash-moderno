@@ -1297,14 +1297,14 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 .vs-enabled .vs-main.vs-imessage .vs-im-header :is(.vs-staff,.vs-neighbours,.vs-summary,.vs-im-sla-tooltip) {
   position:absolute;pointer-events:auto;
 }
-.vs-enabled .vs-main.vs-imessage .vs-staff {right:52px;top:10px;overflow:visible!important}
+.vs-enabled .vs-main.vs-imessage .vs-staff {right:52px;top:8px;overflow:visible!important}
 .vs-enabled .vs-main.vs-imessage .vs-staff[aria-pressed=true] {background:var(--vs-im-blue)!important;color:white!important}
 .vs-staff small {position:absolute;top:-4px;right:-5px;border-radius:12px;background:#e64352;color:white;padding:2px 5px;font:600 11px system-ui}
 .vs-staff small:empty,.vs-latest[hidden],.vs-im-header .vs-summary[hidden],
 .vs-enabled .vs-main.vs-imessage .vs-im-header :is(.vs-staff,.vs-neighbours button,.vs-closure button)[hidden] {display:none!important}
 .vs-neighbours {right:0;top:60px;display:flex;gap:4px}
 .vs-enabled .vs-main.vs-imessage .vs-neighbours button {
-  width:32px!important;min-width:0!important;height:32px!important;padding:0!important;
+  display:grid!important;place-items:center!important;width:32px!important;min-width:0!important;height:32px!important;padding:0!important;
   font:22px/1 system-ui!important;color:var(--vs-color-f2f3f8)!important;background:var(--vs-im-glass)!important;
   border:1px solid var(--vs-im-edge)!important;border-radius:50%!important;opacity:.6;cursor:pointer;
 }
@@ -1345,3 +1345,52 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 @media(any-pointer:coarse){
   .vs-enabled .vs-imessage .vs-message-row:not(:hover,:focus-within) :is(.vs-message-actions,.vs-message-piece) button[aria-label] {opacity:1!important;pointer-events:auto}
 }
+
+/* Staff chat has its own notification row, empty state and Markdown editor. */
+.vs-enabled .vs-main.vs-imessage .vs-conversation.vs-staff-active {
+  padding-top:144px!important;box-sizing:border-box;min-width:0;
+}
+.vs-enabled .vs-main.vs-imessage .vs-conversation.vs-staff-active:has(.vs-im-report-header) {padding-top:160px!important}
+.vs-enabled .vs-main.vs-imessage .vs-conversation.vs-staff-active .vs-message-scroll {
+  padding-top:8px!important;scroll-padding-top:8px;
+}
+.vs-enabled .vs-staff-active .vs-staff-composer {
+  position:relative!important;flex:none!important;margin-top:auto!important;
+  background:var(--vs-im-glass)!important;border:1px solid var(--vs-im-edge)!important;
+  box-shadow:0 2px 8px #0002!important;border-radius:22px!important;
+  padding:8px 50px 8px 16px!important;min-height:44px!important;box-sizing:border-box;
+  overflow:visible!important;backdrop-filter:blur(20px);
+}
+.vs-enabled .vs-staff-active .vs-staff-input,
+.vs-enabled .vs-staff-active .vs-staff-composer textarea {
+  background:transparent!important;padding:0!important;margin:0!important;border:0!important;
+  box-shadow:none!important;width:100%!important;min-height:26px!important;
+}
+.vs-enabled .vs-staff-active .vs-staff-composer textarea {
+  display:block!important;resize:none!important;color:var(--vs-color-f2f3f8)!important;
+  font:inherit!important;font-size:15px!important;line-height:26px!important;max-height:160px!important;
+}
+.vs-enabled .vs-staff-active .vs-staff-composer:focus-within {border-color:var(--vs-im-blue)!important}
+.vs-enabled .vs-staff-active :is(.vs-staff-footer,.vs-staff-send-wrap,.vs-staff-modes) {display:contents!important}
+.vs-enabled .vs-staff-active .vs-staff-composer :is(.vs-staff-shortcut,.vs-staff-footer kbd,.vs-staff-send-wrap kbd) {display:none!important}
+.vs-enabled .vs-staff-active .vs-staff-composer .vs-im-send {
+  position:absolute!important;right:4px!important;bottom:4px!important;min-width:34px!important;
+}
+.vs-enabled .vs-staff-active .vs-im-send:empty::before,
+.vs-enabled .vs-staff-active .vs-im-send:not(:has(svg,[role=presentation],img))::before {content:'↑';font:600 20px/1 system-ui}
+.vs-enabled .vs-staff-active .vs-im-send:disabled {opacity:.42!important}
+.vs-enabled .vs-staff-active .vs-staff-mode {
+  position:absolute!important;bottom:calc(100% + 9px)!important;right:0;
+  background:var(--vs-im-glass)!important;color:var(--vs-color-f2f3f8)!important;
+  border:1px solid var(--vs-im-edge)!important;border-radius:16px!important;
+  height:28px!important;min-height:28px!important;padding:0 12px!important;font-size:12px!important;
+}
+.vs-enabled .vs-staff-active .vs-staff-mode[data-mode=write] {right:82px}
+.vs-enabled .vs-staff-active .vs-staff-mode:is([aria-selected=true],[aria-pressed=true]) {color:var(--vs-im-blue)!important}
+.vs-enabled .vs-staff-active .vs-staff-composer:has(.vs-staff-mode) {margin-block-start:40px!important}
+.vs-enabled .vs-main.vs-imessage .vs-im-reported[aria-disabled=true] .vs-im-name > img {display:none!important}
+.vs-enabled .vs-main.vs-imessage .vs-im-reported[aria-disabled=true] {cursor:default!important}
+.vs-enabled .vs-main.vs-imessage .vs-neighbours button svg {display:block!important;margin:0!important}
+
+.vs-enabled .vs-main.vs-imessage .vs-im-reply:has(.vs-im-composer-context) {margin-top:38px!important}
+.vs-enabled .vs-main.vs-imessage .vs-im-name .vs-im-username {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

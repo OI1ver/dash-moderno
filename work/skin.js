@@ -97,15 +97,17 @@
       .catch(()=>{entry.unavailable=true;schedule();});return entry;
   }
   function updateReportProfiles(main, inspector, head, state) {
-    const ticketHead=main.querySelector('.vs-ticket-view-head');
-    const breadcrumb=main.querySelector('[aria-label="Breadcrumb"]');
-    const report=/report-\d+/i.test(breadcrumb?.textContent||'') || [...inspector.querySelectorAll('span')].some(n=>n.childElementCount===0 && /^Community Report$/i.test(n.textContent.trim()));
+    // Requester history can contain unrelated Community Report entries.
+    const breadcrumb=main.querySelector('nav[aria-label="Breadcrumb"]');
+    const ref=breadcrumb?.textContent.trim().match(/((?:report|support)-\d+)$/i)?.[1]?.toLowerCase();
+    const report=ref?.startsWith('report-');
+    if(state.reportRef!==ref){state.reportRef=ref;state.reportedUsernames=[];}
     const fields=[...inspector.querySelectorAll('section')].find(s=>/^Fields$/i.test(s.querySelector('h3')?.textContent.trim()||''));
     const field=fields&&[...fields.children].find(n=>/^Roblox Username\b/i.test(n.textContent.trim()));
     const username=field?.querySelector('input')?.value.trim();
-    if(username!==undefined)state.reportedUsernames=[...new Set(username.split(/\s+(?:and|&|et)\s+|[,;\n]+/i).map(n=>n.trim().replace(/^@/, '')).filter(n=>/^[A-Za-z0-9_]{3,20}$/.test(n)))].slice(0,6);
+    if(report && username!==undefined)state.reportedUsernames=[...new Set(username.split(/\s+(?:and|&|et)\s+|[,;\n]+/i).map(n=>n.trim().replace(/^@/, '')).filter(n=>/^[A-Za-z0-9_]{3,20}$/.test(n)))].slice(0,6);
     let pair=head.querySelector('.vs-im-report-pair');
-    if(!report){if(pair)pair.replaceWith(pair.querySelector('.vs-im-person:not(.vs-im-reported)'));head.classList.remove('vs-im-report-header');return;}
+    if(!report || !state.reportedUsernames?.length){if(pair)pair.replaceWith(pair.querySelector('.vs-im-person:not(.vs-im-reported)'));head.classList.remove('vs-im-report-header');return;}
     if(!pair){pair=document.createElement('div');pair.className='vs-im-report-pair';const requester=head.querySelector('.vs-im-person');requester.before(pair);pair.append(requester);
       const relation=document.createElement('span');relation.className='vs-im-report-relation';relation.setAttribute('aria-label','Reports');relation.title='Reports';
       relation.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
@@ -114,17 +116,17 @@
       const name=document.createElement('span');name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-reported-name';name.append(label,messageIcon('imgRequesterDisclosure'));target.append(portrait,name);pair.append(relation,target);
     }
     head.classList.add('vs-im-report-header');
-    const names=state.reportedUsernames?.length?state.reportedUsernames:[''];
+    const names=state.reportedUsernames;
     let targets=pair.querySelector('.vs-im-reported-group');
     if(!targets){targets=document.createElement('div');targets.className='vs-im-reported-group';const first=pair.querySelector('.vs-im-reported');first.before(targets);targets.append(first);}
     const key=names.join('|');
     if(targets.dataset.names!==key){const template=targets.firstElementChild.cloneNode(true);targets.replaceChildren();for(const name of names){const item=template.cloneNode(true);item.dataset.username=name;targets.append(item);}targets.dataset.names=key;}
     pair.classList.toggle('vs-im-multiple-reported',names.length>1);
-    for(const target of targets.children){const name=target.dataset.username;const profile=name?loadReportedProfile(name):null;const label=profile?.name||name||'Reported player not linked';
+    for(const target of targets.children){const name=target.dataset.username;const profile=loadReportedProfile(name);const label=profile?.name||name;
     const text=target.querySelector('.vs-im-reported-name');if(text.textContent!==label)text.textContent=label;
     setAttr(target,'aria-label','Reported player: '+label);const image=target.querySelector('img.vs-im-reported-avatar');
     if(profile?.avatar&&image.getAttribute('src')!==profile.avatar)image.src=profile.avatar;image.hidden=!profile?.avatar;
-    const fallback=target.querySelector('.vs-im-reported-initials');const initial=name?name.slice(0,2).toUpperCase():'?';if(fallback.textContent!==initial)fallback.textContent=initial;fallback.hidden=!!profile?.avatar;
+    const fallback=target.querySelector('.vs-im-reported-initials');const initial=name.slice(0,2).toUpperCase();if(fallback.textContent!==initial)fallback.textContent=initial;fallback.hidden=!!profile?.avatar;
     if(profile?.id){const href='https://www.roblox.com/users/'+profile.id+'/profile';if(target.getAttribute('href')!==href)target.href=href;target.removeAttribute('aria-disabled');}
     else {target.removeAttribute('href');setAttr(target,'aria-disabled','true');}
     }
@@ -338,7 +340,8 @@
       chat=document.createElement('button');chat.type='button';chat.className='vs-im-glass vs-im-icon vs-staff';
       chat.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-9 8H9l-6 3 1.6-6A9 8 0 1 1 21 11Z"/><path d="M8 11h8"/></svg><small></small>';
       const nav=document.createElement('div');nav.className='vs-neighbours';
-      nav.innerHTML='<button type="button">‹</button><button type="button">›</button>';
+      nav.innerHTML=['M15 6l-6 6 6 6','M9 6l6 6-6 6'].map(path=>
+        '<button type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>').join('');
       const info=document.createElement('div');info.className='vs-im-glass vs-summary';info.hidden=true;
       info.innerHTML='<strong></strong><span></span><button type="button" class="vs-im-action-menu-item" title="Copy ticket reference"></button><button type="button" class="vs-im-action-menu-item">View requester profile ↗</button>';
       clip.before(chat,nav,info);
@@ -420,6 +423,49 @@
     }
   });
 
+  function sizeComposer(textarea) {
+    if (textarea && !sizedReplyEditors.has(textarea)) {
+      sizedReplyEditors.add(textarea); textarea.rows = 1;
+      const fit = () => {
+        textarea.style.setProperty('height', '26px', 'important');
+        textarea.style.setProperty('height', Math.min(160, Math.max(26, textarea.scrollHeight)) + 'px', 'important');
+      };
+      textarea.addEventListener('input', fit); fit();
+    }
+  }
+
+  function styleStaffChat(conversation) {
+    // Keep the staff editor and its native mention, preview and send handlers.
+    const buttons=[...conversation.querySelectorAll('button')].filter(b=>!b.closest('.vs-im-header,.vs-im-reply,ol'));
+    const label=b=>b.textContent.trim()||b.getAttribute('aria-label')||'';
+    const send=buttons.find(b=>/^Send(?: staff)?(?: message)?$/i.test(label(b)));
+    const preview=buttons.find(b=>/^Preview$/i.test(label(b)));
+    const area=[...conversation.querySelectorAll('textarea')].find(t=>!t.closest('.vs-im-reply'));
+    if(!send || (!area&&!preview))return;
+    let box=send.parentElement;
+    while(box && box!==conversation && !box.contains(area||preview))box=box.parentElement;
+    if(!box || box===conversation)return;
+    // Preview mode may replace the textarea entirely.
+    const composer=send.closest('.vs-staff-composer')||box;
+    mark(composer,'vs-staff-composer');
+    mark(send,'vs-im-send');
+    if(!send.hasAttribute('aria-label'))setAttr(send,'aria-label','Send staff message');
+    for(const hint of composer.querySelectorAll('span,small')){
+      if(!hint.querySelector('button') && /^(ctrl|cmd|⌘)\s*\+?\s*enter$/i.test(hint.textContent.trim()))mark(hint,'vs-staff-shortcut');
+    }
+    sizeComposer(area);
+    for(const b of buttons){
+      if(!composer.contains(b)||!/^(Write|Preview)$/i.test(label(b)))continue;
+      mark(b,'vs-staff-mode');b.dataset.mode=label(b).toLowerCase();
+      if(b.parentElement!==composer && !b.parentElement.contains(send))mark(b.parentElement,'vs-staff-modes');
+    }
+    for(let node=send.parentElement;node!==composer;node=node.parentElement){
+      if(!node.contains(area) && !node.contains(preview))mark(node,'vs-staff-send-wrap');
+      else mark(node,'vs-staff-footer');
+    }
+    if(area && area.parentElement!==composer)mark(area.parentElement,'vs-staff-input');
+  }
+
   function modernMessaging(main, conversation, inspector) {
     let state = messageStates.get(conversation);
     if (!state || state.path !== location.pathname) {
@@ -442,7 +488,7 @@
     const people=[...inspector.querySelectorAll('section')].find(s=>/^people$/i.test(s.querySelector('h3')?.textContent.trim()||''));
     const row=people && [...people.children].find(n=>[...n.querySelectorAll('span')].some(s=>/^requester$/i.test(s.textContent.trim())));
     const profile=row?.querySelector('img');
-    if(profile){state.avatar=profile.currentSrc||profile.src; const identity=profile.parentElement.nextElementSibling; const username=identity?.querySelector('span > span')?.textContent.trim();if(username)state.name=username;}
+    if(profile){state.avatar=profile.currentSrc||profile.src; const identity=profile.parentElement.nextElementSibling; const username=identity?.querySelector('span > span')?.textContent.trim();if(username)state.name=username.replace(/(\S)([“"])/,'$1 $2');}
     if(!state.avatar){const incoming=conversation.querySelector('.vs-message-row:not(.vs-message-out)');const image=incoming?.querySelector('img');if(image)state.avatar=image.currentSrc||image.src;const name=incoming?.querySelector('.vs-message-meta > span')?.textContent.trim();if(name)state.name=name;}
     const avatar=head.querySelector('.vs-im-avatar');if(state.avatar && avatar.getAttribute('src')!==state.avatar)avatar.src=state.avatar;avatar.hidden=!state.avatar;
     updateSlaRing(main, head);
@@ -452,6 +498,7 @@
     main.classList.toggle('vs-im-details-open',state.details);main.classList.toggle('vs-im-tools-open',state.tools);
     setAttr(head.lastElementChild,'aria-expanded',state.details);
     setAttr(head.lastElementChild,'aria-controls','vs-im-inspector');if(inspector.id!=='vs-im-inspector')inspector.id='vs-im-inspector';
+    if(conversation.classList.contains('vs-staff-active')){styleStaffChat(conversation);return;}
     const reply=conversation.querySelector('[role="region"][aria-label="Reply"]');if(!reply)return;
     mark(reply,'vs-im-reply');
     // Open the site's own editor once, without submitting or taking focus.
@@ -462,14 +509,7 @@
     const tabs=[...reply.querySelectorAll('[role="tab"]')];const publicTab=tabs.find(t=>/^Public reply$/i.test(t.textContent.trim()));const noteTab=tabs.find(t=>/^Internal note$/i.test(t.textContent.trim()));
     const nativeWrapper=publicTab?.parentElement.parentElement;mark(nativeWrapper,'vs-im-native-composer');mark(publicTab?.parentElement,'vs-im-mode-tabs');
     const textarea=reply.querySelector('textarea');mark(textarea?.parentElement,'vs-im-editor');
-    if (textarea && !sizedReplyEditors.has(textarea)) {
-      sizedReplyEditors.add(textarea); textarea.rows = 1;
-      const fit = () => {
-        textarea.style.setProperty('height', '26px', 'important');
-        textarea.style.setProperty('height', Math.min(160, Math.max(26, textarea.scrollHeight)) + 'px', 'important');
-      };
-      textarea.addEventListener('input', fit); fit();
-    }
+    sizeComposer(textarea);
     if(nativeWrapper){for(const child of nativeWrapper.children){if(child.querySelector('select[aria-label="Send as"], select[aria-label="Insert a macro"]'))mark(child,'vs-im-composer-tools');}const footer=nativeWrapper.lastElementChild;mark(footer,'vs-im-composer-footer');const send=[...footer.querySelectorAll('button')].find(b=>/^(Send reply|Add note|Send note|Send|Post note)$/i.test(b.textContent.trim()));mark(send,'vs-im-send');}
     let actions=reply.querySelector(':scope > .vs-im-reply-actions');
     if(!actions){actions=document.createElement('div');actions.className='vs-im-reply-actions';const plus=messageButton('Attach files','imgPlusIconOpticalCentre',()=>{const native=reply.querySelector('input[type="file"]');if(native)native.click();else{state.tools=true;schedule();}});const mode=messageButton('Switch to internal note','imgPublicIconCentred24Px',()=>{const nativeTabs=[...reply.querySelectorAll('[role="tab"]')];const current=nativeTabs.find(t=>t.getAttribute('aria-selected')==='true');const target=nativeTabs.find(t=>/Internal note/i.test(t.textContent) !== /Internal note/i.test(current?.textContent||''));target?.click();});actions.append(plus,mode);reply.append(actions);}
