@@ -1288,3 +1288,60 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 }
 .vs-enabled .vs-main.vs-imessage .vs-im-composer-context button {pointer-events:auto}
 .vs-enabled .vs-main.vs-imessage .vs-im-reply {overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important}
+
+/* Floating ticket controls */
+.vs-enabled .vs-main.vs-imessage .vs-im-avatar-sla {
+  display:grid!important;background:none!important;border:0!important;padding:0!important;
+  width:68px!important;height:68px!important;border-radius:50%!important;cursor:pointer;
+}
+.vs-enabled .vs-main.vs-imessage .vs-im-header :is(.vs-staff,.vs-neighbours,.vs-summary,.vs-im-sla-tooltip) {
+  position:absolute;pointer-events:auto;
+}
+.vs-enabled .vs-main.vs-imessage .vs-staff {right:52px;top:10px;overflow:visible!important}
+.vs-enabled .vs-main.vs-imessage .vs-staff[aria-pressed=true] {background:var(--vs-im-blue)!important;color:white!important}
+.vs-staff small {position:absolute;top:-4px;right:-5px;border-radius:12px;background:#e64352;color:white;padding:2px 5px;font:600 11px system-ui}
+.vs-staff small:empty,.vs-latest[hidden],.vs-im-header .vs-summary[hidden],
+.vs-enabled .vs-main.vs-imessage .vs-im-header :is(.vs-staff,.vs-neighbours button,.vs-closure button)[hidden] {display:none!important}
+.vs-neighbours {right:0;top:60px;display:flex;gap:4px}
+.vs-enabled .vs-main.vs-imessage .vs-neighbours button {
+  width:32px!important;min-width:0!important;height:32px!important;padding:0!important;
+  font:22px/1 system-ui!important;color:var(--vs-color-f2f3f8)!important;background:var(--vs-im-glass)!important;
+  border:1px solid var(--vs-im-edge)!important;border-radius:50%!important;opacity:.6;cursor:pointer;
+}
+.vs-neighbours button:is(:hover,:focus-visible){opacity:1!important}
+.vs-neighbours button:disabled{opacity:.25!important}
+.vs-enabled .vs-main.vs-imessage .vs-im-header .vs-summary,
+.vs-enabled .vs-main.vs-imessage .vs-im-header .vs-im-sla-tooltip {
+  top:100%;left:50%;transform:translateX(-50%);width:min(310px,95%);max-height:48dvh;overflow:auto;
+  z-index:65;border-radius:18px;padding:14px;box-sizing:border-box;overflow-wrap:anywhere;
+}
+.vs-summary {display:grid;gap:6px;font-size:14px;line-height:1.4}
+.vs-summary>span {font-size:12px;color:var(--vs-color-979bad)}
+.vs-enabled .vs-main.vs-imessage .vs-im-header:is(.vs-sla-open,:has(.vs-im-avatar-sla:hover)):not(:has(.vs-summary:not([hidden]))) .vs-im-sla-tooltip {display:block}
+.vs-enabled .vs-main.vs-imessage .vs-latest {
+  position:absolute;left:50%;transform:translateX(-50%);z-index:6;border-radius:22px!important;
+  padding:8px 15px!important;font-size:13px!important;cursor:pointer;
+}
+@media (hover:hover) and (pointer:fine) and (any-pointer:fine){
+  .vs-enabled .vs-imessage .vs-message-row:not(:hover,:focus-within) :is(.vs-message-actions,.vs-message-piece) button[aria-label] {
+    opacity:0!important;pointer-events:none;
+  }
+}
+@media (any-pointer:coarse){
+  .vs-enabled .vs-imessage :is(.vs-message-actions,.vs-message-piece) button[aria-label] {min-width:36px!important;min-height:36px!important}
+}
+@keyframes vs-chat-in {from{opacity:.45;translate:-9px 0}to{opacity:1;translate:0 0}}
+@keyframes vs-chat-staff {from{opacity:.45;translate:9px 0}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+  .vs-imessage .vs-message-scroll {animation:vs-chat-in .2s ease-out}
+  .vs-imessage .vs-staff-active .vs-message-scroll {animation-name:vs-chat-staff}
+  .vs-summary {animation:vs-im-tooltip-enter .16s ease-out}
+  .vs-message-row button {transition:opacity .15s}
+}
+@media(max-width:600px){
+  .vs-enabled .vs-main.vs-imessage .vs-staff {right:0;top:59px}
+  .vs-neighbours {right:auto;left:0;top:58px;flex-direction:column}
+}
+@media(any-pointer:coarse){
+  .vs-enabled .vs-imessage .vs-message-row:not(:hover,:focus-within) :is(.vs-message-actions,.vs-message-piece) button[aria-label] {opacity:1!important;pointer-events:auto}
+}

@@ -28,13 +28,13 @@
     const avatar = head.querySelector('.vs-im-avatar');
     let wrap = head.querySelector('.vs-im-avatar-sla');
     if (!wrap) {
-      wrap = document.createElement('span'); wrap.className = 'vs-im-avatar-sla';
+      wrap = document.createElement('button'); wrap.type='button'; wrap.className = 'vs-im-avatar-sla';
       avatar.before(wrap); wrap.append(avatar);
       const ns='http://www.w3.org/2000/svg';
       const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 68 68');svg.setAttribute('aria-hidden','true');svg.classList.add('vs-im-sla-ring');
       for(const kind of ['track','value']){const circle=document.createElementNS(ns,'circle');circle.setAttribute('cx','34');circle.setAttribute('cy','34');circle.setAttribute('r','30');circle.setAttribute('pathLength','100');circle.setAttribute('transform','rotate(126 34 34)');circle.classList.add('vs-im-sla-'+kind);svg.append(circle);}
-      const tooltip=document.createElement('span');tooltip.className='vs-im-sla-tooltip';tooltip.id='vs-im-sla-tooltip';tooltip.setAttribute('role','tooltip');
-      wrap.append(svg,tooltip);setAttr(wrap.parentElement,'aria-describedby',tooltip.id);
+      const tooltip=document.createElement('span');tooltip.className='vs-im-sla-tooltip';tooltip.id='vs-im-sla-tooltip';tooltip.setAttribute('role','group');
+      wrap.append(svg);head.lastElementChild.before(tooltip);setAttr(wrap,'aria-controls',tooltip.id);
     }
     const sla=main.querySelector('[aria-label="Service levels"]');
     const meters=[...(sla?.querySelectorAll('[role="meter"],[role="progressbar"],progress,meter')||[])];
@@ -52,7 +52,7 @@
     const value=wrap.querySelector('.vs-im-sla-value');setAttr(value,'stroke-dasharray',`${fraction===null?0:(fraction*80).toFixed(3)} 100`);
     setAttr(wrap.querySelector('.vs-im-sla-track'),'stroke-dasharray','80 100');
     const lines=['SLA compliance',...details];if(inactive)lines.push('SLA clock is inactive or paused for the current ticket status.');if(!details.length)lines.push('No SLA details are available for this ticket.');
-    const tooltip=wrap.querySelector('.vs-im-sla-tooltip');
+    const tooltip=head.querySelector('.vs-im-sla-tooltip');
     const signature=JSON.stringify({details,inactive,status});
     if (tooltip.dataset.content !== signature) {
       tooltip.dataset.content=signature;tooltip.replaceChildren();
@@ -193,6 +193,16 @@
   document.addEventListener('pointerdown',e=>{for(const g of document.querySelectorAll('.vs-im-actions-expanded'))if(!g.contains(e.target))g._vsClose?.();});
 
   function updateComposerAdditions(reply,actions,state){
+    function restoreSender(){
+      const previous=state.pendingSender;
+      if(!previous)return;
+      state.pendingSender=null;
+      const sender=reply.querySelector('select[aria-label="Send as"]');
+      if(sender?.value==='PERSONA'){
+        sender.value=previous.value;
+        sender.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    }
     let group=actions.querySelector('.vs-im-additions');
     if(!group){
       group=document.createElement('div');group.className='vs-im-additions';const old=actions.firstElementChild;old.replaceWith(group);
@@ -204,22 +214,31 @@
         const b=document.createElement('button');b.type='button';b.className='vs-im-glass vs-im-icon';b.dataset.addition=kind;b.dataset.tooltip=label;b.setAttribute('aria-label',label);b.setAttribute('aria-haspopup',kind==='upload'?'dialog':'menu');const icon=document.createElement('span');icon.className='vs-im-action-glyph';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[kind]+'</svg>';b.append(icon);
         b.onclick=()=>{if(kind==='upload'){reply.querySelector('input[type=file]')?.click();state.additionsOpen=false;state.additionsMenu=null;}else state.additionsMenu=state.additionsMenu===kind?null:kind;schedule();};fan.append(b);
       }
-      group.append(trigger,fan,popup);group._vsClose=()=>{state.additionsOpen=false;state.additionsMenu=null;schedule();};
+      group.append(trigger,fan,popup);group._vsClose=()=>{restoreSender();state.additionsOpen=false;state.additionsMenu=null;schedule();};
       group.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();group._vsClose();trigger.focus();}else if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){const options=[...(popup.hidden?fan:popup).querySelectorAll('button:not(:disabled)')];if(!options.length)return;e.preventDefault();const index=options.indexOf(document.activeElement);options[e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowUp'?-1:1)+options.length)%options.length].focus();}};
     }
     const trigger=group.querySelector('.vs-im-additions-trigger'),fan=group.querySelector('.vs-im-additions-fan'),popup=group.querySelector('.vs-im-additions-popover');
     group.classList.toggle('vs-im-additions-open',!!state.additionsOpen);setAttr(trigger,'aria-expanded',!!state.additionsOpen);fan.inert=!state.additionsOpen;setAttr(fan,'aria-hidden',!state.additionsOpen);
     const file=reply.querySelector('input[type=file]'),macro=reply.querySelector('select[aria-label="Insert a macro"]'),persona=reply.querySelector('select[aria-label="Send as"]');
     for(const b of fan.children){const kind=b.dataset.addition;b.disabled=kind==='upload'?!file||file.disabled:kind==='macro'?!macro||macro.disabled:!persona||persona.disabled;setAttr(b,'aria-expanded',state.additionsMenu===kind||(kind==='persona'&&state.additionsMenu==='persona-options'));}
-    const kind=state.additionsOpen?state.additionsMenu:null;popup.hidden=!kind;if(!kind){popup.dataset.signature='';return;}
+    const kind=state.additionsOpen?state.additionsMenu:null;
+    if(kind!=='persona-options') restoreSender();
+    popup.hidden=!kind;if(!kind){popup.dataset.signature='';return;}
     const secondary=kind==='persona-options';
     const native=kind==='macro'?macro:secondary?reply.querySelector('select[aria-label="Persona"]'):persona;
     const sig=JSON.stringify([kind,native?.disabled,native?[...native.options].map(o=>[o.value,o.text,o.disabled,o.selected]):null]);if(popup.dataset.signature===sig)return;popup.dataset.signature=sig;popup.replaceChildren();
     if(secondary){const back=document.createElement('button');back.type='button';back.className='vs-im-action-menu-item';back.textContent='‹ Send as';back.setAttribute('role','menuitem');back.onclick=()=>{state.additionsMenu='persona';schedule();};popup.append(back);}
     const title=document.createElement('div');title.className='vs-im-action-menu-title';title.textContent=kind==='macro'?'Insert Macro':secondary?'Choose persona':'Send as';popup.append(title);popup.setAttribute('role','menu');popup.setAttribute('aria-label',title.textContent);
     let count=0;
-    if(native)for(const option of native.options){if(!option.value)continue;count++;const b=document.createElement('button');b.type='button';b.className='vs-im-action-menu-item';b.textContent=option.text;b.disabled=native.disabled||option.disabled;b.setAttribute('role',kind==='macro'?'menuitem':'menuitemradio');if(kind!=='macro')setAttr(b,'aria-checked',option.selected);b.onclick=()=>{if(!native.isConnected||native.disabled)return;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(native,option.value);native.dispatchEvent(new Event('change',{bubbles:true}));
-      if(kind==='persona'&&option.value==='PERSONA'){state.additionsMenu='persona-options';state.additionsOpen=true;}else{state.additionsMenu=null;state.additionsOpen=false;}schedule();};popup.append(b);}
+    if(native)for(const option of native.options){if(!option.value)continue;count++;const b=document.createElement('button');b.type='button';b.className='vs-im-action-menu-item';b.textContent=option.text;b.disabled=native.disabled||option.disabled;b.setAttribute('role',kind==='macro'?'menuitem':'menuitemradio');if(kind!=='macro')setAttr(b,'aria-checked',option.selected);b.onclick=()=>{if(!native.isConnected||native.disabled)return;
+      if(secondary)state.pendingSender=null;
+      if(kind==='persona'&&option.value==='PERSONA'){
+        state.additionsMenu='persona-options';state.additionsOpen=true;
+        if(native.value==='PERSONA'){schedule();return;}
+        state.pendingSender={value:native.value};
+      }
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(native,option.value);native.dispatchEvent(new Event('change',{bubbles:true}));
+      if(kind!=='persona'||option.value!=='PERSONA'){state.additionsMenu=null;state.additionsOpen=false;}schedule();};popup.append(b);}
     if(!count){const empty=document.createElement('div');empty.className='vs-im-action-menu-hint';empty.textContent=secondary&&!native?'Loading personas…':'No options available.';popup.append(empty);}
 
   }
@@ -271,6 +290,136 @@
     let empty=main.querySelector('.vs-server-filter-empty');if(!empty){empty=document.createElement('p');empty.className='vs-server-filter-empty';empty.textContent='No servers match these filters.';grid.after(empty);}empty.hidden=visible>0||!data.length;
   }
 
+  function put(node, value) {
+    if(node.textContent !== value) node.textContent=value;
+  }
+
+  function trackLatest(conversation, state, staff) {
+    const list=conversation.querySelector('.vs-message-list'), scroll=list?.parentElement;
+    let jump=conversation.querySelector(':scope > .vs-latest');
+    if(!scroll){jump?.remove();state.tracker=null;return;}
+    if(!jump){
+      jump=document.createElement('button');jump.type='button';
+      jump.className='vs-im-glass vs-latest';jump.setAttribute('aria-live','polite');
+      conversation.append(jump);
+    }
+    if(state.tracker?.list!==list || state.tracker.staff!==staff){
+      state.tracker={list,staff,count:0};
+      if(state.scroll!==scroll){
+        state.scroll?.removeEventListener('scroll',schedule);
+        state.scroll=scroll;scroll.addEventListener('scroll',schedule,{passive:true});
+      }
+      jump.onclick=()=>scroll.scrollTo({top:scroll.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
+    const tracker=state.tracker;
+    const items=[...list.querySelectorAll('.vs-message-bubble:not(.vs-message-cluster),.vs-message-piece')];
+    const previous=items.indexOf(tracker.last);
+    const away=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight>64;
+    if(!away) tracker.count=0;
+    else if(previous>=0) tracker.count+=items.length-previous-1;
+    tracker.last=items.at(-1);
+    jump.hidden=!away;
+    jump.style.bottom=(conversation.clientHeight-scroll.offsetTop-scroll.offsetHeight+52)+'px';
+    put(jump,tracker.count?'↓ '+tracker.count+' new':'↓ Latest');
+  }
+
+  function supportControls(main,conversation,head,state,inspector) {
+    const toolbar=main.querySelector('.vs-ticket-view-head');
+    const tabs=[...conversation.querySelectorAll('[aria-label="Ticket messages"] [role=tab]')];
+    const staff=tabs.find(t=>/^Staff chat/i.test(t.textContent.trim()));
+    const active=staff?.getAttribute('aria-selected')==='true';
+    const target=active?tabs.find(t=>/^Conversation/i.test(t.textContent.trim())):staff;
+    const clip=head.lastElementChild;
+    const person=head.querySelector('.vs-im-person:not(.vs-im-reported)');
+    const name=person.querySelector('.vs-im-name'), ring=person.querySelector('.vs-im-avatar-sla');
+    const sla=head.querySelector('.vs-im-sla-tooltip');
+    let chat=head.querySelector('.vs-staff');
+    if(!chat){
+      chat=document.createElement('button');chat.type='button';chat.className='vs-im-glass vs-im-icon vs-staff';
+      chat.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-9 8H9l-6 3 1.6-6A9 8 0 1 1 21 11Z"/><path d="M8 11h8"/></svg><small></small>';
+      const nav=document.createElement('div');nav.className='vs-neighbours';
+      nav.innerHTML='<button type="button">‹</button><button type="button">›</button>';
+      const info=document.createElement('div');info.className='vs-im-glass vs-summary';info.hidden=true;
+      info.innerHTML='<strong></strong><span></span><button type="button" class="vs-im-action-menu-item" title="Copy ticket reference"></button><button type="button" class="vs-im-action-menu-item">View requester profile ↗</button>';
+      clip.before(chat,nav,info);
+      const close=()=>{info.hidden=true;head.classList.remove('vs-sla-open');setAttr(name,'aria-expanded',false);setAttr(ring,'aria-expanded',false);};
+      head._dismiss=close;
+      name.onclick=()=>{const show=info.hidden;close();info.hidden=!show;setAttr(name,'aria-expanded',show);if(show)info.querySelector('button:not(:disabled)')?.focus();};
+      ring.onclick=()=>{const show=!head.classList.contains('vs-sla-open');close();head.classList.toggle('vs-sla-open',show);setAttr(ring,'aria-expanded',show);if(show)sla.querySelector('button')?.focus();};
+      info.lastElementChild.onclick=()=>{
+        close();state.details=true;schedule();
+        [...inspector.querySelectorAll('[role=tab]')].find(t=>/^Requester\b/i.test(t.textContent.trim()))?.click();
+      };
+    }
+    chat.hidden=!target;chat.disabled=!!target?.disabled;
+    const count=[staff?.ariaLabel,staff?.title,staff?.textContent].map(s=>s?.match(/\d+\+?/)?.[0]).find(Boolean);
+    put(chat.lastChild,count && count!=='0'&&!active?count:'');
+    chat.title=active?'Return to conversation':'Staff chat';
+    setAttr(chat,'aria-label',chat.title+(chat.lastChild.textContent?' · '+count+' unread':''));
+    setAttr(chat,'aria-pressed',active);
+    chat.onclick=()=>target?.click();
+    conversation.classList.toggle('vs-staff-active',active);
+    trackLatest(conversation,state,active);
+
+    const controls=[...(toolbar?.querySelectorAll('button,a')||[]),...main.querySelectorAll('.vs-ticket-flow > :not(.vs-ticket-workspace) button,.vs-ticket-inspector button')];
+    const find=re=>controls.find(b=>[b.ariaLabel,b.title,b.textContent.trim()].some(s=>s&&re.test(s)));
+    const bind=(button,native)=>{
+      button.disabled=!native||native.disabled||native.getAttribute('aria-disabled')==='true';
+      button.onclick=()=>{if(native?.isConnected&&!button.disabled)native.click();};
+    };
+    head.querySelectorAll('.vs-neighbours button').forEach((button,i)=>{
+      const label=i?'Next ticket (j)':'Previous ticket (k)';
+      const native=find(i?/^Next ticket\b/i:/^Previous ticket\b/i);
+      button.title=label;setAttr(button,'aria-label',label);button.hidden=!native;bind(button,native);
+    });
+    const info=head.querySelector('.vs-summary'),copy=find(/^Copy ticket reference/i);
+    const crumb=toolbar?.querySelector('nav')?.textContent.trim().split(/[\/›»\s]+/).pop();
+    const ref=copy?.previousElementSibling?.textContent.trim().match(/^#?[\w-]+-\d+$/)?.[0] ||
+      crumb?.match(/^[\w-]+-\d+$/)?.[0] || toolbar?.innerText?.match(/[\w-]+-\d+\b/)?.[0] || crumb;
+    const status=inspector.querySelector('select[aria-label="Status"]')?.selectedOptions[0]?.textContent ||
+      [...(toolbar?.querySelectorAll('span,div,[role=status]')||[])].find(n=>/^(under monitoring(?: \(SLA Inactive\))?|open|new|pending|closed|resolved|awaiting (reply|response)|escalated|in progress|on hold)$/i.test(n.textContent.trim()))?.textContent;
+    put(info.firstChild,toolbar?.querySelector('h1')?.textContent.trim()||'No subject');
+    if(status)state.ticketStatus=status.trim();
+    put(info.children[1],state.ticketStatus||'Status unavailable');
+    const reference=info.children[2];
+    put(reference,(ref||'Ticket reference')+'  ⧉');
+    bind(reference,copy);
+    if(!copy&&ref&&navigator.clipboard){
+      reference.disabled=false;
+      reference.onclick=()=>navigator.clipboard.writeText(ref).catch(()=>window.prompt('Copy ticket reference',ref));
+    }
+
+    const action=find(/^Resume$/i)||find(/^Awaiting reply$/i);
+    const notice=[...main.querySelectorAll('.vs-ticket-flow > :not(.vs-ticket-workspace),.vs-ticket-view-head')].find(n=>/auto(?:matic(?:ally)?)?[- ]?clos|clos\w* automatically/i.test(n.textContent));
+    let card=sla.querySelector('.vs-closure');
+    if(!notice&&!action){card?.remove();return;}
+    if(!card){
+      card=document.createElement('span');card.className='vs-sla-pop-section vs-closure';
+      card.innerHTML='<span></span><button type="button" class="vs-im-action-menu-item"></button>';sla.append(card);
+    }
+    const time=[...(notice?.querySelectorAll('time[datetime]')||[])].find(t=>/auto(?:matic(?:ally)?)?[- ]?clos|clos\w* automatically/i.test(t.parentElement.textContent));
+    const deadline=Date.parse(time?.dateTime);
+    let text=notice?.textContent.match(/(?:auto(?:matic(?:ally)?)?[- ]?clos\w*|clos\w* automatically)[^\n]{0,100}/i)?.[0]?.split(/Resume|Awaiting reply/i)[0]||'';
+    if(Number.isFinite(deadline)){
+      const minutes=Math.max(0,Math.ceil((deadline-Date.now())/60000));
+      text='Automatic closure · '+Math.floor(minutes/60)+'h '+minutes%60+'m';
+      if(!state.tick)state.tick=setTimeout(()=>{state.tick=null;if(head.isConnected)schedule();},30000);
+    }
+    put(card.firstChild,text);
+    const button=card.lastChild;button.hidden=!action;
+    put(button,action?.textContent.trim()||action?.ariaLabel||action?.title||'');bind(button,action);
+  }
+  document.addEventListener('pointerdown',e=>{
+    for(const head of document.querySelectorAll('.vs-im-header'))if(!head.contains(e.target)||!e.target.closest('.vs-summary,.vs-im-sla-tooltip,.vs-im-person'))head._dismiss?.();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    for(const head of document.querySelectorAll('.vs-im-header')){
+      const trigger=head.querySelector('.vs-im-person [aria-expanded=true]');
+      if(trigger){head._dismiss();trigger.focus();}
+    }
+  });
+
   function modernMessaging(main, conversation, inspector) {
     let state = messageStates.get(conversation);
     if (!state || state.path !== location.pathname) {
@@ -283,10 +432,9 @@
     if (!head) {
       head = document.createElement('div'); head.className = 'vs-im-header';
       head.append(messageButton('Conversation tools', 'imgComposeIconOpticalCentre', () => {state.tools=!state.tools;schedule();}));
-      const person = document.createElement('button'); person.type='button'; person.className='vs-im-person'; person.setAttribute('aria-label','Show requester details');
+      const person = document.createElement('div'); person.className='vs-im-person'; person.setAttribute('aria-label','Show requester details');
       const avatar=document.createElement('img');avatar.className='vs-im-avatar';avatar.alt='';avatar.hidden=true;
-      const name=document.createElement('span');name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-username';name.append(label,messageIcon('imgRequesterDisclosure'));person.append(avatar,name);
-      person.onclick=()=>{state.details=true;schedule(); const tab=[...inspector.querySelectorAll('[role="tab"]')].find(t=>/^Requester\b/.test(t.textContent.trim()));tab?.click();};
+      const name=document.createElement('button');name.type='button';name.className='vs-im-glass vs-im-name';const label=document.createElement('span');label.className='vs-im-username';name.append(label,messageIcon('imgRequesterDisclosure'));person.append(avatar,name);
       head.append(person,messageButton('Toggle ticket details', 'imgClipboardIconCentred24Px', openDetails)); conversation.prepend(head);
     }
     updateTicketActions(main,inspector,head,state);
@@ -299,6 +447,7 @@
     const avatar=head.querySelector('.vs-im-avatar');if(state.avatar && avatar.getAttribute('src')!==state.avatar)avatar.src=state.avatar;avatar.hidden=!state.avatar;
     updateSlaRing(main, head);
     updateReportProfiles(main, inspector, head, state);
+    supportControls(main,conversation,head,state,inspector);
     const label=head.querySelector('.vs-im-username');if(label.textContent!==state.name)label.textContent=state.name;
     main.classList.toggle('vs-im-details-open',state.details);main.classList.toggle('vs-im-tools-open',state.tools);
     setAttr(head.lastElementChild,'aria-expanded',state.details);
@@ -523,7 +672,7 @@
           notice.classList.toggle('vs-ticket-notice-warning', /warning/.test(notice.style.background));
         }
       }
-      mark(conversation.firstElementChild, 'vs-conversation-tabs');
+      mark(conversation.querySelector('[role=tablist][aria-label="Ticket messages"]').parentElement, 'vs-conversation-tabs');
       mark(conversation.querySelector('[aria-label="Show in the conversation"]'), 'vs-message-filters');
       const list = mark(conversation.querySelector('ol'), 'vs-message-list');
       mark(list?.parentElement, 'vs-message-scroll');
@@ -735,7 +884,7 @@
     requestAnimationFrame(() => { queued = false; update(); });
   }
   const observer = new MutationObserver(schedule);
-  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-current','aria-pressed','aria-selected','aria-label','data-collapsed','aria-valuenow','aria-valuetext','aria-valuemin','aria-valuemax']});
+  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-current','aria-pressed','aria-selected','aria-label','data-collapsed','aria-valuenow','aria-valuetext','aria-valuemin','aria-valuemax','datetime','aria-disabled']});
   window.addEventListener('popstate', schedule);
   document.addEventListener('change', schedule);
   update();
