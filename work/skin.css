@@ -1917,3 +1917,28 @@ html.vs-enabled .vs-player-reports .vs-report-sheet:has(.vs-review-pair) {
     & strong {font-weight:600;min-width:0}
   }
 }
+
+/* Keep native SLA timing, colour and fill. Only its track and labels change layout. */
+html.vs-enabled main.vs-player-reports .vs-report-sheet:has(.vs-review-pair) {
+  & .vs-review-pair {padding-top:5px}
+  & .vs-report-identity, & .vs-report-identity > div {width:100%!important;box-sizing:border-box}
+  & .vs-report-identity > div > div:nth-child(2) {order:1;flex:0 1 auto!important}
+  & .vs-report-identity > div > div:nth-child(n+4) {order:1}
+  & .vs-report-identity > div > div:nth-child(3):has(> div > div:nth-child(2) > div) {
+    order:-2;flex:0 0 100%!important;width:100%!important;max-width:none!important;margin-bottom:4px!important;
+    & > div {
+      display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;
+      width:100%;min-width:0;gap:6px 10px;
+    }
+    & > div > div:nth-child(2) {
+      order:1;flex:0 0 100%;box-sizing:border-box;height:7px!important;margin:0!important;
+      background:var(--report-line)!important;border:0!important;border-radius:8px!important;overflow:hidden;
+      & > div {border-radius:inherit}
+    }
+    & > div > div:nth-child(3) {margin:0!important;font-size:11px!important;color:var(--report-muted)!important}
+  }
+  & .vs-report-actions {
+    width:100%!important;box-sizing:border-box;gap:10px!important;
+    & > button {flex:1 1 128px!important;justify-content:center!important;min-height:36px!important;min-width:max-content}
+  }
+}
