@@ -702,6 +702,78 @@
     if(textarea){const placeholder=internal?'Internal note · only visible to staff':'Public reply';setAttr(textarea,'placeholder',placeholder);}
   }
 
+  // Only filter links supplied by the dashboard for the current account.
+  function updateNavigationSearch(nav,collapsed){
+    const scroll=nav.firstElementChild;
+    if(!scroll)return;
+    const links=[...scroll.querySelectorAll('li > a.vd-nav-item')];
+    let search=scroll.querySelector('.vs-nav-find');
+    const available=links.length>=12;
+    if(!available&&!search)return;
+    if(!search){
+      search=document.createElement('label');search.className='vs-nav-find';
+      search.innerHTML='<input type="search" aria-label="Filter navigation" placeholder="Find a page…" autocomplete="off"><span role="status" hidden>No matching pages</span>';
+      scroll.prepend(search);
+      const input=search.firstElementChild;
+      input.oninput=()=>{scroll.scrollTop=0;schedule();};
+      input.onkeydown=e=>{
+        if(e.key==='Escape'){e.preventDefault();input.value='';schedule();}
+        if(e.key==='ArrowDown'){
+          e.preventDefault();
+          scroll.querySelector('li:not(.vs-nav-miss) > a.vd-nav-item')?.focus();
+        }
+      };
+    }
+    const field=search.firstElementChild;
+    if(!enabled||collapsed||!available||search.dataset.path!==location.pathname){
+      field.value='';
+      search.dataset.path=location.pathname;
+    }
+    search.hidden=!available||collapsed;
+    const query=field.value.trim().toLowerCase();
+    let matches=0;
+    for(const link of links){
+      const match=link.textContent.toLowerCase().includes(query);
+      link.parentElement.classList.toggle('vs-nav-miss',!match);
+      if(match)matches++;
+    }
+    search.lastElementChild.hidden=!query||!!matches;
+  }
+
+  const moderationPages=new Set(['infractions','appeals','ticket-review','support/qa','staff',
+    'all-checks','disclosures','audit-log','game-commands']);
+  function styleModeration(main){
+    const page=location.pathname.replace(/^\/|\/$/g,'');
+    if(!moderationPages.has(page)){main.removeAttribute('data-vs-moderation');return;}
+    setAttr(main,'data-vs-moderation',page);
+    // Checks and disclosures wrap their heading and content in one extra container.
+    const shell=['all-checks','disclosures'].includes(page)?main.firstElementChild:main;
+    const heading=shell?.firstElementChild,body=shell?.children[1];
+    if(!body||!heading?.querySelector('h1'))return;
+    mark(heading,'vs-mod-head');mark(body,'vs-mod-body');
+    for(const table of body.querySelectorAll('table:has(thead)')){
+      if(table.closest('[role=dialog],td'))continue;
+      const scroll=table.parentElement;
+      if(scroll===body||scroll.children.length!==1)continue;
+      mark(table,'vs-mod-table');mark(scroll,'vs-mod-scroll');
+      const panel=scroll.parentElement;
+      if(panel!==body){
+        mark(panel,'vs-mod-panel');
+        for(const row of panel.children){
+          if(row!==scroll && row.matches('div') && !row.querySelector('table'))mark(row,'vs-mod-toolbar');
+        }
+      }
+    }
+    if(page==='staff')mark(body.querySelector(':scope > div:first-child > .vd-cols'),'vs-mod-metrics');
+    if(page==='ticket-review'||page==='support/qa'){
+      const metrics=mark(body.querySelector(':scope > .vd-cols'),'vs-mod-metrics');
+      const empty=metrics?.nextElementSibling;
+      if(empty)empty.classList.toggle('vs-mod-empty',/No tickets assigned for review/i.test(empty.textContent));
+    }
+    if(page==='appeals')mark(body.querySelector(':scope > .vd-cols'),'vs-mod-appeals');
+    if(page==='game-commands')mark(body.querySelector(':scope > .vd-cols:has(select)'),'vs-mod-filters');
+  }
+
   function update() {
     const nav = document.querySelector('nav[aria-label="Primary"]');
     const header = document.querySelector('header:has([aria-label="Global search"])');
@@ -735,7 +807,10 @@
     const role = profile?.querySelector('span > span:nth-child(2)');
     // The custom emblem is specific to moderators; other roles keep their real label.
     if (role) role.classList.toggle('vs-role', /^moderator$/i.test(role.textContent.trim()));
+    role?.classList.toggle('vs-senior-role',/^senior moderator$/i.test(role.textContent.trim()));
     mark(nav.firstElementChild, 'vs-nav-scroll');
+    updateNavigationSearch(nav,shell.classList.contains('vs-collapsed'));
+    styleModeration(main);
     const collapse = nav.querySelector('button[aria-label="Collapse navigation"],button[aria-label="Expand navigation"]');
     mark(collapse, 'vs-collapse'); mark(collapse?.parentElement, 'vs-nav-footer');
     for (const h of nav.querySelectorAll('.vd-nav-heading')) {
@@ -747,7 +822,7 @@
       const breadcrumb = main.querySelector('nav[aria-label="Breadcrumb"]');
       mark(breadcrumb?.parentElement, 'vs-support-head');
     }
-    const lookupInput = main.querySelector('#lookup-q');
+    const lookupInput = main.hasAttribute('data-vs-moderation') ? null : main.querySelector('#lookup-q');
     main.classList.toggle('vs-lookup', !!lookupInput);
     if (lookupInput) {
       mark(main.firstElementChild, 'vs-lookup-head');
@@ -960,7 +1035,7 @@
       mark(columns?.children[1]?.children[1], 'vs-stats-activity');
       mark(head?.querySelector('select')?.parentElement.parentElement, 'vs-stats-controls');
     }
-    const ticketTable = [...main.querySelectorAll('table')].find(t => {
+    const ticketTable = main.hasAttribute('data-vs-moderation') ? null : [...main.querySelectorAll('table')].find(t => {
       const headings = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim().toUpperCase());
       return headings.includes('SUBJECT') && headings.includes('STATUS') && headings.includes('REQUESTER');
     });
