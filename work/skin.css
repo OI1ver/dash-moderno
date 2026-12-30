@@ -2088,16 +2088,22 @@ html.vs-enabled main[data-vs-moderation=captures] {
     &.vs-capture-filtered {display:none!important}
     &:focus-within {border-color:var(--mod-accent)!important}
     & > div:first-child {grid-area:info;gap:7px!important;overflow-wrap:anywhere}
-    & > div:first-child > div:first-child {gap:6px!important}
-    & > div:first-child > div:first-child > a {font-size:13px!important;font-weight:600;color:var(--vs-color-f2f3f8)!important;margin-right:auto}
+    & > div:first-child > div:first-child {gap:6px!important;justify-content:flex-start!important;align-items:center!important}
+    & > div:first-child > div:first-child > a {font-size:13px!important;font-weight:600;color:var(--vs-color-f2f3f8)!important;margin-right:2px!important;white-space:nowrap}
     & > div:first-child > div:first-child > span {border-radius:14px!important;font-size:11px!important}
     & > div:first-child > span[style*="text-overflow"] {
       white-space:normal!important;overflow:visible!important;font-size:14px!important;line-height:1.45;
       padding:9px 12px;border-radius:12px;background:var(--vs-color-222430);color:var(--vs-color-f2f3f8);
     }
     & > div:first-child > span:last-child {flex-wrap:wrap;margin-top:auto;color:var(--mod-muted)!important;font-size:12px!important}
-    & > div:last-child {grid-area:actions;gap:8px!important;flex-wrap:wrap;align-self:center}
+    & > div:last-child {
+      grid-area:actions;display:grid!important;width:clamp(124px,16cqi,168px);
+      grid-auto-rows:minmax(35px,1fr);gap:7px!important;align-self:stretch;align-items:stretch!important;
+      &:has(> button:only-child) {align-self:center}
+      & > button[data-capture-action] {margin:0!important;height:100%!important;width:100%;box-sizing:border-box;justify-content:center}
+    }
     @container (width < 740px) {
+      & > div:last-child {width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr))}
       grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "actions";
       &:has(> time) {grid-template-columns:74px minmax(0,1fr);grid-template-areas:"stamp info" "stamp actions"}
     }
