@@ -781,6 +781,7 @@
       state = {path:location.pathname, details:false, name:'Requester', avatar:''}; messageStates.set(conversation,state);
     }
     mark(main, 'vs-imessage');
+    updateTyping(conversation);
     const openDetails = () => { state.details = !state.details; schedule(); };
     let head = conversation.querySelector(':scope > .vs-im-header');
     if (!head) {
@@ -1049,6 +1050,59 @@
     if(page==='game-commands')mark(body.querySelector(':scope > .vd-cols:has(select)'),'vs-mod-filters');
   }
 
+  function updateToasts(){
+    // Keep the native stack, expiry, severity stripe and dismiss controls.
+    for(const stack of document.querySelectorAll('[style*="fixed"],[aria-live],[aria-label*="notification" i],[data-sonner-toaster],.vs-ticket-flow > :not(.vs-ticket-workspace)')){
+      if(!stack.childElementCount || stack.matches('header,nav,aside,[role=dialog]'))continue;
+      if(!['fixed','absolute'].includes(getComputedStyle(stack).position))continue;
+      if(!stack.style.bottom && !stack.matches('[aria-live],[aria-label*="notification" i],[data-sonner-toaster],.vs-ticket-flow > :not(.vs-ticket-workspace)'))continue;
+      for(const card of stack.children){
+        if(card.matches('main,section[aria-label="Ticket details"],[role=dialog]'))continue;
+        if(card.matches('[role=status],[role=alert],[data-sonner-toast]') ||
+           (card.querySelector('button') && (stack.hasAttribute('aria-live') ||
+            /solid/.test(card.style.borderLeft) || card.querySelector('button:is([aria-label*="dismiss" i],[aria-label*="close" i])')))){
+          mark(card,'vs-toast');
+        }
+      }
+    }
+  }
+
+  function updateTyping(conversation){
+    // Ignore message bodies and drafts, even when someone sends the literal status.
+    const sources=[];
+    const walker=document.createTreeWalker(conversation,NodeFilter.SHOW_ELEMENT,{
+      acceptNode(el){
+        return el.matches('.vs-message-row,.vs-im-header,.vs-typing,button,textarea,input,[contenteditable],blockquote,pre,[hidden],[aria-hidden=true],svg')
+          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    for(let el=walker.nextNode();el;el=walker.nextNode()){
+      if(![...el.childNodes].some(n=>n.nodeType===3 && /typing/i.test(n.data)))continue;
+      if(!/^(?:.{1,120}\s+)?(?:is|are) typing[.…\s]*$/i.test(el.textContent.trim()) ||
+         el.querySelector('button,input,textarea,[contenteditable],ol') || !el.getClientRects().length ||
+         getComputedStyle(el).visibility==='hidden')continue;
+      const parent=el.parentElement;
+      const splitName=/^(is|are) typing/i.test(el.textContent.trim()) && parent!==conversation &&
+        parent.textContent.trim().length<140 && parent.textContent.trim().endsWith(el.textContent.trim()) &&
+        !parent.querySelector('button,input,textarea,[contenteditable],ol');
+      sources.push(splitName ? parent : el);
+    }
+    for(const old of conversation.querySelectorAll('.vs-typing-source')){
+      if(!sources.includes(old))old.classList.remove('vs-typing-source');
+    }
+    let bubble=conversation.querySelector(':scope > .vs-typing');
+    if(!sources.length){bubble?.remove();return;}
+    sources.forEach(el=>mark(el,'vs-typing-source'));
+    if(!bubble){
+      bubble=document.createElement('span');
+      bubble.className='vs-typing';
+      bubble.setAttribute('aria-hidden','true');
+      bubble.innerHTML='<i></i><i></i><i></i>';
+      conversation.append(bubble);
+    }
+    bubble.title=sources.map(el=>el.textContent.trim()).join(', ');
+  }
+
   function update() {
     const nav = document.querySelector('nav[aria-label="Primary"]');
     const header = document.querySelector('header:has([aria-label="Global search"])');
@@ -1056,6 +1110,7 @@
     // Never restyle a login screen or an unrelated document.
     root.classList.toggle('vs-enabled', enabled && !!nav && !!header && !!main);
     if (!nav || !header || !main) return;
+    updateToasts();
     const shell = mark(header.parentElement, 'vs-shell');
     mark(nav.parentElement, 'vs-layout');
     mark(header, 'vs-header'); mark(nav, 'vs-nav'); mark(main, 'vs-main');
@@ -1490,7 +1545,7 @@
     requestAnimationFrame(() => { queued = false; update(); });
   }
   const observer = new MutationObserver(schedule);
-  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-current','aria-pressed','aria-selected','aria-label','data-collapsed','aria-valuenow','aria-valuetext','aria-valuemin','aria-valuemax','datetime','aria-disabled']});
+  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-hidden','aria-current','aria-pressed','aria-selected','aria-label','data-collapsed','aria-valuenow','aria-valuetext','aria-valuemin','aria-valuemax','datetime','aria-disabled']});
   window.addEventListener('popstate', schedule);
   document.addEventListener('change', schedule);
   update();
