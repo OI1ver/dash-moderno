@@ -2181,3 +2181,44 @@ html.vs-enabled main[data-vs-moderation=capture] {
     & .vs-capture-messages > div > div, & [data-capture-action] {transition:background-color .16s,border-color .16s}
   }
 }
+
+/* Servers — keep native cards and history controls independent. */
+html.vs-enabled main.vs-servers .vs-servers-head {padding:18px 24px 0!important}
+html.vs-enabled main.vs-servers .vs-servers-head h1 {font-size:25px!important;margin:0 0 6px!important}
+html.vs-enabled .vs-servers-head > div:nth-child(2) {flex-wrap:wrap;gap:10px!important}
+html.vs-enabled .vs-servers-head > div:last-child,
+html.vs-enabled .vs-servers-head [role=tablist] {border:0!important;gap:6px!important}
+html.vs-enabled .vs-servers-head button[role=tab] {background:transparent!important;box-shadow:none!important;border:1px solid transparent!important;padding:7px 15px!important;border-radius:999px!important}
+html.vs-enabled .vs-servers-head button[role=tab][aria-selected=true],
+html.vs-enabled .vs-servers-grid > section button:not(:disabled) {color:var(--vs-color-04df76)!important;background:color-mix(in srgb,var(--vs-color-04df76) 9%,transparent)!important;border:1px solid color-mix(in srgb,var(--vs-color-04df76) 42%,transparent)!important}
+html.vs-enabled main.vs-servers .vs-servers-body {container-type:inline-size;padding:14px 24px 24px!important;gap:14px!important;min-width:0}
+html.vs-enabled .vs-servers-body .vs-servers-metrics {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+html.vs-enabled .vs-servers-body .vs-servers-metrics > div {padding:12px 16px!important;min-width:0;gap:0!important}
+html.vs-enabled .vs-servers-body .vs-servers-metrics > div > :last-child {margin-top:4px!important;font-size:24px!important}
+html.vs-enabled .vs-servers-body .vs-server-filters {display:grid!important;grid-template-columns:1.35fr 1fr 1.15fr 1.1fr auto auto;gap:10px;margin:0;padding:12px 14px;background:var(--vs-color-1a1c25)}
+html.vs-enabled .vs-server-filters label {min-width:0;font-size:11px;font-weight:500}
+html.vs-enabled .vs-server-filters label select {width:100%!important;min-width:0!important;max-width:100%;background:var(--vs-color-222430)!important}
+html.vs-enabled .vs-server-filter-count {align-self:end;line-height:34px;white-space:nowrap}
+html.vs-enabled .vs-servers-body .vs-servers-grid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+html.vs-enabled .vs-servers-body .vs-servers-grid > section > div {padding:16px!important}
+html.vs-enabled .vs-servers-body .vs-servers-grid > section > div > div:first-child {gap:8px!important;flex-wrap:wrap}
+html.vs-enabled .vs-servers-grid > section > div > div:first-child > div {min-width:0;flex:1 1 195px}
+html.vs-enabled .vs-servers-grid > section button {border-radius:999px!important;min-height:32px!important}
+html.vs-enabled .vs-servers-body .vs-servers-grid > section > div > div:last-child {margin-top:12px!important;padding-top:12px!important;font-size:12px!important}
+html.vs-enabled .vs-servers-grid > section > div > div:last-child > div:nth-child(2) {height:7px!important;border-radius:9px!important;overflow:hidden}
+html.vs-enabled .vs-server-history > :is(section,div:nth-child(2)) {border-radius:18px!important;min-width:0;overflow-x:auto;background:var(--vs-color-1a1c25)!important;border:1px solid var(--vs-color-2d303d)!important}
+@container (max-width:850px){
+  html.vs-enabled .vs-servers-body .vs-server-filters {grid-template-columns:repeat(4,minmax(0,1fr))}
+  html.vs-enabled .vs-server-filter-count {grid-column:span 3}
+}
+@container (max-width:650px){
+  html.vs-enabled .vs-servers-body .vs-server-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.vs-enabled .vs-server-filter-count {grid-column:auto}
+  html.vs-enabled .vs-servers-body .vs-servers-metrics > div {padding:10px!important;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+  html.vs-enabled .vs-servers-grid > section > div > div:last-child > div:nth-child(2) > span {transition:width .35s ease}
+}
+@container (max-width:745px){
+  html.vs-enabled .vs-servers-body .vs-servers-grid {grid-template-columns:minmax(0,1fr)!important}
+}

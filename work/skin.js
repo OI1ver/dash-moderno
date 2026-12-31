@@ -505,8 +505,23 @@
     });
   }
 
-  function updateServerFilters(main,grid){
-    if(!grid)return;
+  function updateServerFilters(main,body){
+    const history = main.querySelector('[role="tab"][aria-selected="true"]')?.textContent.trim()==='History';
+    body?.classList.toggle('vs-server-history',history);
+    const cards = history ? [] : [...(body?.querySelectorAll('section') || [])].filter(card =>
+      [...card.querySelectorAll('span')].some(span=>/^\d+\s*\/\s*\d+$/.test(span.textContent.trim())));
+    const grid=cards[0]?.parentElement;
+    const metrics=grid && body.firstElementChild!==grid && !body.firstElementChild.matches('.vs-server-filters') ? body.firstElementChild : null;
+    for(const old of main.querySelectorAll('.vs-servers-grid,.vs-servers-metrics')){
+      old.classList.toggle('vs-servers-grid',old===grid);
+      old.classList.toggle('vs-servers-metrics',old===metrics);
+    }
+    if(!grid){
+      main.querySelectorAll('.vs-server-filters,.vs-server-filter-empty').forEach(el=>el.remove());
+      return;
+    }
+    mark(grid,'vs-servers-grid');
+    mark(metrics,'vs-servers-metrics');
     let bar=main.querySelector('.vs-server-filters');
     if(!bar){
       bar=document.createElement('div');bar.className='vs-server-filters';bar.setAttribute('role','group');bar.setAttribute('aria-label','Filter servers');
@@ -517,7 +532,7 @@
       const reset=document.createElement('button');reset.type='button';reset.textContent='Reset';reset.onclick=()=>{for(const select of bar.querySelectorAll('select'))select.value='';schedule();};bar.append(reset);
       const count=document.createElement('span');count.className='vs-server-filter-count';count.setAttribute('role','status');bar.append(count);grid.before(bar);
     }
-    const cards=[...grid.children].filter(c=>[...c.querySelectorAll('button')].some(b=>b.textContent.trim()==='Join'));
+    if(bar.nextElementSibling!==grid)grid.before(bar);
     const data=cards.map(card=>{const spans=[...card.querySelectorAll('span')];const region=spans.find(e=>!e.children.length&&e.textContent.includes(' · '))||spans.find(e=>/^[^·]+ · [^·]+$/.test(e.textContent.trim()));const population=spans.map(e=>e.textContent.trim()).find(t=>/^\d+\s*\/\s*\d+$/.test(t));const [players,capacity]=(population||'').split('/').map(Number);return {card,region:region?.textContent.trim()||'Unknown',event:spans.some(e=>e.textContent.trim()==='Event'),players,capacity};});
     const region=bar.querySelector('[data-filter=region]'),regions=[...new Set(data.map(d=>d.region))].sort();const signature=JSON.stringify(regions);
     if(region.dataset.options!==signature){const current=region.value;region.replaceChildren(new Option('All regions',''),...regions.map(r=>new Option(r,r)));region.value=regions.includes(current)?current:'';region.dataset.options=signature;}
@@ -1109,15 +1124,13 @@
       const refresh = [...main.firstElementChild.querySelectorAll('button')].find(b => b.textContent.trim() === 'Refresh');
       if (refresh) {
         mark(refresh, 'vs-servers-refresh');
-        refresh.setAttribute('aria-label', 'Refresh servers');
+        setAttr(refresh, 'aria-label', 'Refresh servers');
         refresh.title = 'Refresh servers';
         mark(refresh.parentElement, 'vs-servers-controls');
       }
 
       const body = mark(main.children[1], 'vs-servers-body');
-      mark(body?.children[0], 'vs-servers-metrics');
-      const grid=mark(body?.querySelector('.vs-servers-grid')||body?.children[1], 'vs-servers-grid');
-      updateServerFilters(main,grid);
+      updateServerFilters(main,body);
     }
     const discordSearch = main.querySelector('#dl-q');
     main.classList.toggle('vs-discord-lookup', !!discordSearch);
