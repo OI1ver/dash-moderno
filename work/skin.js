@@ -1085,8 +1085,15 @@
       mark(head?.querySelector('[role="tablist"]')?.parentElement, 'vs-dossier-tabs');
       const actions = [...head.querySelectorAll('button')].find(b => b.textContent.trim() === 'New lookup')?.parentElement;
       mark(actions, 'vs-dossier-actions');
+      const tones = {
+        'Issue infraction':'red', 'Discord infraction':'indigo', 'Raise flag':'amber',
+        'Link alt account':'teal', 'Raise task':'blue'
+      };
       for (const button of actions?.querySelectorAll('button') || []) {
-        button.classList.toggle('vs-dossier-new-lookup', button.textContent.trim() === 'New lookup');
+        const label = button.textContent.trim();
+        button.classList.toggle('vs-dossier-new-lookup', label === 'New lookup');
+        if (Object.hasOwn(tones,label)) setAttr(button,'data-vs-tone',tones[label]);
+        else button.removeAttribute('data-vs-tone');
       }
       for (const section of main.children[1]?.children || []) {
         if (section.tagName !== 'SECTION') continue;

@@ -733,7 +733,20 @@ html.vs-enabled .vs-dossier-heading-row {grid-column:2!important;grid-row:2!impo
 html.vs-enabled .vs-dossier-heading-row > :first-child {display:none!important}
 html.vs-enabled .vs-dossier-actions {gap:10px!important;flex-wrap:wrap!important;width:100%!important}
 html.vs-enabled .vs-dossier-actions button {border:0!important;border-radius:999px!important;background:var(--vs-color-222430)!important;color:var(--vs-color-f2f3f8)!important;padding:10px 16px!important;font-size:12px!important;min-height:38px!important;height:auto!important}
-html.vs-enabled .vs-dossier-actions button:nth-child(2) {order:-1;background:var(--vs-color-f2f3f8)!important;color:var(--vs-color-101116)!important}
+html.vs-enabled .vs-dossier-actions button[data-vs-tone=red] {order:-1;--tone:#ff929c;--ink:#b82440}
+.vs-dossier-actions [data-vs-tone=indigo] {--tone:#b5afff;--ink:#5141b5}
+.vs-dossier-actions [data-vs-tone=amber] {--tone:#ffc467;--ink:#895000}
+.vs-dossier-actions [data-vs-tone=teal] {--tone:#5fe0cb;--ink:#00685d}
+.vs-dossier-actions [data-vs-tone=blue] {--tone:#8abfff;--ink:#205bb2}
+html.vs-enabled.light .vs-dossier-actions button[data-vs-tone] {--tone:var(--ink)}
+html.vs-enabled .vs-dossier-actions button[data-vs-tone] {
+  color:var(--tone)!important;background:color-mix(in srgb,var(--tone) 11%,var(--vs-color-171923))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 30%,transparent)!important;
+}
+html.vs-enabled .vs-dossier-actions button[data-vs-tone=red] {color:white!important;background:var(--ink)!important}
+html.vs-enabled .vs-dossier-actions button[data-vs-tone]:enabled:hover {
+  box-shadow:inset 0 0 0 1px var(--tone),0 2px 8px color-mix(in srgb,var(--tone) 16%,transparent)!important;
+}
 html.vs-enabled .vs-dossier-tabs {grid-column:2!important;grid-row:3!important;margin:0!important;min-width:0!important}
 html.vs-enabled .vs-dossier-tabs [role=tablist] {border:0!important;gap:24px!important}
 html.vs-enabled .vs-dossier-tabs [role=tab] {position:relative!important;border-radius:0!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 0 12px!important;font-size:13px!important;color:var(--vs-color-979bad)!important;white-space:nowrap}
@@ -1565,13 +1578,26 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
 }
 .vs-nav-find {display:none}
 @media(min-width:701px){
-  .vs-enabled .vs-shell:not(.vs-collapsed) .vs-nav-find:not([hidden]) {
-    display:block;position:sticky;top:0;z-index:3;margin-bottom:6px;
+  .vs-enabled .vs-shell:not(.vs-collapsed) .vs-nav-scroll:has(> .vs-nav-find:not([hidden])) {
+    margin-top:72px!important;padding-top:0!important;border-radius:0 0 20px 20px;scroll-padding-top:52px;
   }
-  .vs-enabled .vs-nav-find input {
-    box-sizing:border-box;width:100%;height:34px!important;padding:0 12px!important;
-    border:1px solid var(--vs-color-2d303d)!important;border-radius:18px!important;
-    background:var(--vs-color-1a1c25)!important;color:var(--vs-color-f2f3f8)!important;
+  .vs-enabled .vs-shell:not(.vs-collapsed) .vs-nav-find:not([hidden]) {
+    display:block;position:sticky;top:0;z-index:3;margin:0 -20px;padding:6px 14px 11px;
+    background:var(--vs-color-1c21338c);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  }
+  .vs-enabled .vs-nav-find::before {
+    content:'';position:absolute;top:15px;left:25px;width:15px;height:15px;pointer-events:none;
+    background:var(--vs-color-979bad);
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15L21 21'/%3E%3C/svg%3E") center/contain no-repeat;
+    z-index:1;
+  }
+  .vs-enabled .vs-nav-find:focus-within::before {background:var(--vs-color-04df76)}
+  .vs-enabled .vs-nav-find + div::before {top:0}
+  html.vs-enabled .vs-nav .vs-nav-find input[type=search] {
+    display:block;box-sizing:border-box;width:100%;height:34px!important;padding:0 10px 0 33px!important;
+    border:1px solid var(--vs-color-ffffff1a)!important;border-radius:11px!important;
+    background:color-mix(in srgb,var(--vs-color-979bad) 12%,transparent)!important;color:var(--vs-color-f2f3f8)!important;
     font:inherit!important;font-size:13px!important;
   }
   .vs-enabled .vs-nav-find input:focus {outline:2px solid var(--vs-color-04df76)!important;outline-offset:1px}
