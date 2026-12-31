@@ -298,7 +298,21 @@
       if(own){let attempts=0;const prefill=()=>{const input=document.querySelector('#as-person');if(input?.getClientRects().length){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,own);input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();}else if(++attempts<20)requestAnimationFrame(prefill);};requestAnimationFrame(prefill);}
     }},!self&&!change);
     else if(kind==='escalate')item('Escalate ticket…',()=>{done();escalate?.click();},!escalate);
-    else if(kind==='close'){const hint=document.createElement('div');hint.className='vs-im-action-menu-hint';hint.textContent='Close this ticket using its existing dashboard action.';pop.append(hint);item('Close ticket',()=>{done();close?.click();},!close).classList.add('vs-im-action-danger');}
+    else if(kind==='close'){
+      const hint=document.createElement('div');
+      hint.className='vs-im-action-menu-hint';
+      hint.textContent='Add an optional reason and confirm in Details.';
+      pop.append(hint);
+      item('Close ticket',()=>{
+        state.details=true;
+        group._vsClose();
+        // Show the native dialog's host before it mounts and tries to focus.
+        main.classList.add('vs-im-details-open');
+        const opener=[...inspector.querySelectorAll('button')].find(b=>
+          /^Close$/i.test(b.textContent.trim()) && !b.closest('dialog,[role=dialog],[role=alertdialog]'));
+        if(opener?.isConnected && !opener.disabled && opener.getAttribute('aria-disabled')!=='true')opener.click();
+      },!close).classList.add('vs-im-action-danger');
+    }
   }
   document.addEventListener('pointerdown',e=>{for(const g of document.querySelectorAll('.vs-im-actions-expanded'))if(!g.contains(e.target))g._vsClose?.();});
 
@@ -1052,6 +1066,7 @@
 
   function updateToasts(){
     // Keep the native stack, expiry, severity stripe and dismiss controls.
+    const surfaces=new Set();
     for(const stack of document.querySelectorAll('[style*="fixed"],[aria-live],[aria-label*="notification" i],[data-sonner-toaster],.vs-ticket-flow > :not(.vs-ticket-workspace)')){
       if(!stack.childElementCount || stack.matches('header,nav,aside,[role=dialog]'))continue;
       if(!['fixed','absolute'].includes(getComputedStyle(stack).position))continue;
@@ -1061,10 +1076,30 @@
         if(card.matches('[role=status],[role=alert],[data-sonner-toast]') ||
            (card.querySelector('button') && (stack.hasAttribute('aria-live') ||
             /solid/.test(card.style.borderLeft) || card.querySelector('button:is([aria-label*="dismiss" i],[aria-label*="close" i])')))){
-          mark(card,'vs-toast');
+          // A live region may wrap several individually painted notifications.
+          const buttons=card.querySelectorAll('button');
+          if(!buttons.length)surfaces.add(card);
+          for(const button of buttons){
+            let surface=button.parentElement;
+            while(surface && surface!==card && surface!==stack){
+              const css=getComputedStyle(surface);
+              if(parseFloat(css.borderLeftWidth)>=2 || (surface.textContent.trim() &&
+                 css.backgroundColor!=='rgba(0, 0, 0, 0)' && css.backgroundColor!=='transparent'))break;
+              surface=surface.parentElement;
+            }
+            if(surface && surface!==stack)surfaces.add(surface);
+          }
         }
       }
     }
+    // Nested live regions can identify the same notification at two levels.
+    for(const surface of surfaces){
+      for(let parent=surface.parentElement;parent;parent=parent.parentElement)surfaces.delete(parent);
+    }
+    for(const old of document.querySelectorAll('.vs-toast')){
+      if(!surfaces.has(old))old.classList.remove('vs-toast');
+    }
+    for(const surface of surfaces)mark(surface,'vs-toast');
   }
 
   function updateTyping(conversation){
