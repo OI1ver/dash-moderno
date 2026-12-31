@@ -35,7 +35,7 @@ html.vs-enabled {color-scheme:dark;--bg:var(--vs-color-101116);--surface:var(--v
 .vs-enabled .vs-nav-scroll > div:first-child::before {top:-8px}
 .vs-enabled .vs-nav ul {gap:4px!important}
 .vs-enabled .vd-nav-item {height:34px!important;padding:0!important;font-size:13px!important;line-height:19px!important;font-weight:400!important;color:var(--vs-color-979bad)!important;border-radius:0!important;background:transparent!important;gap:6px!important}
-.vs-enabled .vd-nav-item .vd-nav-icon,.vs-enabled .vd-nav-marker {display:none!important}
+.vs-enabled .vd-nav-marker {display:none!important}
 .vs-enabled .vd-nav-item[aria-current=page] {color:var(--vs-color-04df76)!important}
 .vs-enabled .vd-nav-item[aria-current=page]::after {content:'';position:absolute;left:0;right:0;bottom:1px;height:2px;border-radius:1px;background:var(--vs-color-04df76);pointer-events:none}
 .vs-enabled .vd-nav-item:hover {color:var(--vs-color-f2f3f8)!important}
