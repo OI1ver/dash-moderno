@@ -842,6 +842,10 @@
       search=document.createElement('label');search.className='vs-nav-find';
       search.innerHTML='<input type="search" aria-label="Filter navigation" placeholder="Find a page…" autocomplete="off"><span role="status" hidden>No matching pages</span>';
       scroll.prepend(search);
+      // Only mask links when they actually scroll underneath the search field.
+      const updateBackdrop=()=>search.classList.toggle('vs-nav-scrolled',scroll.scrollTop>0);
+      scroll.addEventListener('scroll',updateBackdrop,{passive:true});
+      updateBackdrop();
       const input=search.firstElementChild;
       input.oninput=()=>{scroll.scrollTop=0;schedule();};
       input.onkeydown=e=>{

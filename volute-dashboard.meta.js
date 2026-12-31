@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dash Moderno
 // @namespace    local.volute.figma
-// @version      0.1.91
+// @version      0.1.92
 // @updateURL    https://raw.githubusercontent.com/OI1ver/dash-moderno/main/volute-dashboard.meta.js
 // @downloadURL  https://raw.githubusercontent.com/OI1ver/dash-moderno/main/volute-dashboard.user.js
 // @description  Figma dashboard skin with iMessage-style support conversations and native reply controls.

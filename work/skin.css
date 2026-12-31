@@ -743,7 +743,7 @@ html.vs-enabled .vs-dossier-actions button[data-vs-tone] {
   color:var(--tone)!important;background:color-mix(in srgb,var(--tone) 11%,var(--vs-color-171923))!important;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 30%,transparent)!important;
 }
-html.vs-enabled .vs-dossier-actions button[data-vs-tone=red] {color:white!important;background:var(--ink)!important}
+html.vs-enabled .vs-dossier-actions button:is([data-vs-tone=red],[data-vs-tone=indigo]) {color:white!important;background:var(--ink)!important}
 html.vs-enabled .vs-dossier-actions button[data-vs-tone]:enabled:hover {
   box-shadow:inset 0 0 0 1px var(--tone),0 2px 8px color-mix(in srgb,var(--tone) 16%,transparent)!important;
 }
@@ -1583,6 +1583,9 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
   }
   .vs-enabled .vs-shell:not(.vs-collapsed) .vs-nav-find:not([hidden]) {
     display:block;position:sticky;top:0;z-index:3;margin:0 -20px;padding:6px 14px 11px;
+    background:transparent;
+  }
+  .vs-enabled .vs-shell:not(.vs-collapsed) .vs-nav-find.vs-nav-scrolled:not([hidden]) {
     background:var(--vs-color-1c21338c);
     backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   }
