@@ -1082,6 +1082,7 @@
     mark(nav.firstElementChild, 'vs-nav-scroll');
     updateNavigationSearch(nav,shell.classList.contains('vs-collapsed'));
     styleModeration(main);
+    main.classList.toggle('vs-issue', location.pathname === '/issue' || location.pathname === '/issue/');
     const collapse = nav.querySelector('button[aria-label="Collapse navigation"],button[aria-label="Expand navigation"]');
     mark(collapse, 'vs-collapse'); mark(collapse?.parentElement, 'vs-nav-footer');
     for (const h of nav.querySelectorAll('.vd-nav-heading')) {

@@ -2370,3 +2370,58 @@ html.vs-enabled main:is([data-vs-moderation=audit-log],[data-vs-moderation=game-
     & .vs-mod-toolbar > div:has(> input) {flex-basis:100%!important}
   }
 }
+
+/* Game infraction form. Keep the native evidence flow, preview and validation. */
+html.vs-enabled main.vs-issue {
+  --issue-pad:clamp(14px,2vw,26px);
+  --issue-edge:var(--vs-color-2d303d);
+  & > div:first-child {background:transparent!important;border:0!important;padding:18px var(--issue-pad) 0!important}
+  & h1 {font-size:25px!important;letter-spacing:-.5px;line-height:1.25!important}
+  & > div:first-child > div:has(h1), & div:has(> h1) {flex-wrap:wrap!important;gap:10px!important}
+  & > div:has(> form) {container:issue / inline-size;padding:16px var(--issue-pad) 28px!important;min-width:0}
+  & form:has(> aside) {
+    display:grid!important;grid-template-columns:minmax(0,1fr) clamp(320px,35cqi,380px)!important;
+    align-items:start!important;gap:16px!important;
+  }
+  & form > div {min-width:0;container:fields / inline-size;gap:12px!important}
+  & form > div > section, & form > aside {
+    min-width:0;box-sizing:border-box;border:1px solid var(--issue-edge)!important;
+    border-radius:18px!important;background:var(--vs-color-1a1c25)!important;
+    box-shadow:0 4px 16px #0000000a;overflow-wrap:anywhere;
+  }
+  & form > div > section {padding:16px!important}
+  & section:first-child > div:has(> div > label) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+    & > div {min-width:0}
+  }
+  & section div:has(> select) {min-width:0;max-width:100%;height:38px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  & section select, & section textarea {
+    box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%;
+    background:var(--vs-color-101116)!important;border:1px solid var(--issue-edge)!important;
+    color:var(--vs-color-f2f3f8)!important;font-size:13px!important;
+  }
+  & section select {height:38px!important;padding:0 32px 0 13px!important;text-overflow:ellipsis}
+  & section textarea {border-radius:13px!important;padding:12px!important;line-height:1.5!important;min-height:110px!important;resize:vertical}
+  & form :is(select,textarea,button):focus-visible {outline:2px solid var(--vs-color-04df76)!important;outline-offset:2px!important}
+  & section [role=group]:has(> button[aria-pressed]) {
+    display:flex!important;flex-wrap:wrap;gap:4px!important;border-radius:18px!important;padding:3px!important;
+    & > button {flex:1 1 135px;min-height:32px!important;justify-content:center!important}
+    & > button[aria-pressed=true] {color:var(--vs-color-04df76)!important;background:color-mix(in srgb,currentColor 10%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)!important}
+  }
+  & form > aside {top:88px!important;border-color:color-mix(in srgb,var(--vs-color-04df76) 30%,var(--issue-edge))!important}
+  & aside > div:first-child {background:color-mix(in srgb,var(--vs-color-04df76) 6%,transparent)!important;padding:14px 16px!important}
+  & aside ol {gap:5px!important}
+  & aside ol > li {border-radius:9px!important;padding:6px 8px!important}
+  & aside ol > li > div {flex-wrap:wrap!important;row-gap:4px!important}
+  & aside > div:last-child button {min-height:36px!important}
+  @container fields (max-width:610px) {
+    & section:first-child > div:has(> div > label) > div:nth-child(n+3) {grid-column:1/-1}
+  }
+  @container fields (max-width:490px) {
+    & section:first-child > div:has(> div > label) {grid-template-columns:minmax(0,1fr)!important}
+  }
+  @container issue (max-width:780px) {
+    & form:has(> aside) {grid-template-columns:minmax(0,1fr)!important}
+    & form > aside {position:static!important}
+  }
+}
