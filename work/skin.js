@@ -938,7 +938,7 @@
     }
   }
 
-  const moderationPages=new Set(['capture','captures','infractions','appeals','ticket-review','support/qa','staff',
+  const moderationPages=new Set(['automod-hits','capture','captures','infractions','appeals','ticket-review','support/qa','staff',
     'all-checks','disclosures','audit-log','game-commands']);
   function styleModeration(main){
     const route=location.pathname.replace(/^\/|\/$/g,'');
@@ -950,6 +950,29 @@
     const heading=shell?.firstElementChild,body=shell?.children[1];
     if(!body||!heading?.querySelector('h1'))return;
     mark(heading,'vs-mod-head');mark(body,'vs-mod-body');
+    if(page==='automod-hits'){
+      const actions = {'Uphold':'uphold','False positive':'false','Dismiss':'dismiss'};
+      for(const section of body.querySelectorAll(':scope > section')){
+        const content=section.firstElementChild?.firstElementChild;
+        if(!content)continue;
+        if(content.querySelector('select') && !section.querySelector('code')){
+          mark(content,'vs-am-filters');
+          continue;
+        }
+        const [header,meta]=content.children;
+        const status=header?.firstElementChild?.textContent.trim();
+        if(!['Open','Upheld','False positive','Dismissed'].includes(status))continue;
+        setAttr(section,'data-am-status',status);
+        mark(header,'vs-am-header');
+        mark(meta,'vs-am-meta');
+        for(const button of content.querySelectorAll(':scope > div > button')){
+          const label=button.textContent.trim();
+          if(Object.hasOwn(actions,label))setAttr(button,'data-am-action',actions[label]);
+          else button.removeAttribute('data-am-action');
+        }
+      }
+      return;
+    }
     if(page==='capture'){
       for(const button of heading.querySelectorAll('button')){
         const action=button.textContent.trim().toLowerCase();
