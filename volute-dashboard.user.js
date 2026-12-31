@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dash Moderno
 // @namespace    local.volute.figma
-// @version      0.1.99
+// @version      0.1.100
 // @updateURL    https://raw.githubusercontent.com/OI1ver/dash-moderno/main/volute-dashboard.meta.js
 // @downloadURL  https://raw.githubusercontent.com/OI1ver/dash-moderno/main/volute-dashboard.user.js
 // @description  Figma dashboard skin with iMessage-style support conversations and native reply controls.
@@ -750,10 +750,14 @@
   const noticeSizes = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
   function updateTicketNotices(main,flow,grid){
     const header=main.querySelector('.vs-ticket-view-head');
-    const candidates=[...flow.children].filter(n=>n!==grid && !n.matches('.vs-ticket-sla,script,style,template'));
+    // The dashboard mounts its notification stack alongside the ticket grid.
+    // Only in-flow banners should receive the glass panel and reserve space.
+    const isOverlay=node=>['fixed','absolute'].includes(getComputedStyle(node).position);
+    const candidates=[...flow.children].filter(n=>n!==grid &&
+      !n.matches('.vs-ticket-sla,script,style,template') && !isOverlay(n));
     if(header){
       for(const node of header.querySelectorAll('[role=alert],[role=note],[role=status],[style*="-soft"]')){
-        if(node.closest('nav,button,a,h1') || node.querySelector('h1,nav') ||
+        if(isOverlay(node) || node.closest('nav,button,a,h1') || node.querySelector('h1,nav') ||
            node.parentElement.closest('[role=alert],[role=note]'))continue;
         if(node.matches('[role=alert],[role=note],[role=status]') || /warning|info|danger|error/.test(node.style.background))candidates.push(node);
       }
