@@ -2265,6 +2265,12 @@ html.vs-enabled main[data-vs-moderation="automod-hits"] {
   & .vs-am-filters > div {min-width:0}
   & .vs-am-filters label {font-size:12px!important;color:var(--mod-muted)!important}
   & .vs-am-filters :is(select,input) {width:100%!important;min-width:0!important;box-sizing:border-box;height:36px!important;border-radius:18px!important}
+  & .vs-am-filters > div > div:has(> :is(input,select)) {
+    padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;
+    height:36px!important;min-width:0!important;box-sizing:border-box;outline:none!important;
+  }
+  & .vs-am-filters :is(input,select):focus-visible {outline:2px solid var(--mod-accent)!important;outline-offset:1px}
+  & .vs-am-filters input {padding-inline:12px!important;margin:0!important}
   & .vs-am-filters select {padding-right:32px!important}
   & [data-am-status="Open"] {--am-tone:#e59a26}
   & [data-am-status="Upheld"] {--am-tone:#e45369}
@@ -2285,7 +2291,8 @@ html.vs-enabled main[data-vs-moderation="automod-hits"] {
   & .vs-am-header > span:last-child {border-radius:12px!important;max-width:100%;box-sizing:border-box}
   & .vs-am-meta {font-size:12px!important;color:var(--mod-muted)!important;gap:6px 16px!important}
   & .vs-am-meta a {font-weight:600!important;color:var(--mod-accent)!important}
-  & [data-am-status] > div > div > button {
+  & .vs-mod-body > section[data-am-status] > div > div > button {
+    width:100%!important;box-sizing:border-box;height:auto!important;white-space:pre-wrap!important;
     border-radius:12px!important;background:var(--vs-color-101116)!important;
     padding:12px 14px!important;line-height:1.55!important;overflow-wrap:anywhere;max-width:100%;
   }
