@@ -2471,3 +2471,54 @@ html.vs-enabled main.vs-issue {
     & form > aside {position:static!important}
   }
 }
+
+/* Discord uses stacked sections and a separate action row. */
+html.vs-enabled main.vs-issue.vs-issue-discord {
+  --discord-ink:#b5afff;
+  & > div:nth-child(2) {
+    container:discord-form / inline-size;box-sizing:border-box;width:100%;max-width:980px!important;
+    padding:16px var(--issue-pad) 28px!important;gap:14px!important;
+  }
+  & > div:nth-child(2) > section {
+    min-width:0;box-sizing:border-box;overflow-wrap:anywhere;
+    border-radius:18px!important;border:1px solid var(--issue-edge)!important;
+    background:var(--vs-color-1a1c25)!important;box-shadow:0 4px 16px #0000000a;
+    & > header {
+      padding:13px 16px!important;background:color-mix(in srgb,var(--discord-ink) 6%,transparent)!important;
+      border-radius:17px 17px 0 0!important;border-bottom:1px solid var(--issue-edge)!important;
+    }
+    & h3 {font-size:15px!important;font-weight:600!important}
+    & > div {padding:16px!important}
+    & > div > div:has(> div > label) {
+      display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+      & > div {grid-column:1/-1;min-width:0}
+      & > div:nth-child(-n+2):has(> label + div > select) {grid-column:auto}
+    }
+    & label {font-size:12px!important;font-weight:600!important}
+    & div:has(> input:not([type]),> input[type=text],> input[type=number]) {
+      box-sizing:border-box;min-width:0;min-height:38px!important;padding:0 13px!important;
+      border-radius:19px!important;background:var(--vs-color-101116)!important;
+      &:focus-within {outline:2px solid var(--discord-ink);outline-offset:2px}
+      & > input {padding:0!important;min-width:0!important;border:0!important;background:none!important}
+    }
+    & [role=group] > button[aria-pressed=true] {color:var(--discord-ink)!important}
+    & :is(select,textarea,button):focus-visible {outline:2px solid var(--discord-ink)!important;outline-offset:2px}
+    & textarea {min-height:88px!important}
+    & div:has(> [role=group]) textarea {min-height:120px!important}
+    & [role=group] > div:has(> input[type=file]) > div {min-width:0;flex-wrap:wrap!important}
+  }
+  & > div:nth-child(2) > section:first-child > div > div:has(> div > label) {
+    & > div:nth-child(-n+2) {grid-column:auto}
+    & > div:first-child > span > span:first-child {background:color-mix(in srgb,var(--discord-ink) 12%,transparent)!important;color:var(--discord-ink)!important}
+  }
+  & > div:nth-child(2) > div:last-child:has(> button) {
+    flex-wrap:wrap!important;gap:10px!important;overflow-wrap:anywhere;
+    & > button {min-height:38px!important;padding-inline:18px!important}
+    & > button:last-child:enabled {background:#5141b5!important;color:white!important;border-color:transparent!important}
+    & > button:last-child:disabled {cursor:not-allowed!important}
+  }
+  @container discord-form (max-width:620px) {
+    & > div:nth-child(2) > section > div > div:has(> div > label) {grid-template-columns:minmax(0,1fr)!important}
+  }
+}
+html.vs-enabled.light main.vs-issue.vs-issue-discord {--discord-ink:#5141b5}
