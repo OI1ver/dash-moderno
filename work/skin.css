@@ -1586,8 +1586,7 @@ html.vs-enabled .vs-report-followup-deadline {background:var(--vs-color-30291b)!
     background:transparent;
   }
   .vs-enabled .vs-shell:not(.vs-collapsed) .vs-nav-find.vs-nav-scrolled:not([hidden]) {
-    background:var(--vs-color-1c21338c);
-    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    background:var(--vs-color-222430);
   }
   .vs-enabled .vs-nav-find::before {
     content:'';position:absolute;top:15px;left:25px;width:15px;height:15px;pointer-events:none;
@@ -2314,5 +2313,60 @@ html.vs-enabled main[data-vs-moderation="automod-hits"] {
   @container (max-width:360px) {
     & .vs-am-filters {grid-template-columns:minmax(0,1fr)!important}
     & button[data-am-action] {flex-basis:100%}
+  }
+}
+
+/* Audit and command logs */
+html.vs-enabled main:is([data-vs-moderation=audit-log],[data-vs-moderation=game-commands]) {
+  & .vs-mod-body {container-type:inline-size;gap:12px!important}
+  & [role=tab] {box-shadow:none!important}
+  & .vs-mod-body button[aria-pressed=true] {
+    background:var(--mod-hover)!important;color:var(--mod-accent)!important;
+    border:1px solid color-mix(in srgb,var(--mod-accent) 42%,transparent)!important;box-shadow:none!important;
+  }
+  & .vs-mod-body > div:first-child > div {display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+  & .vs-mod-body > div:has(> div > label) {
+    display:grid!important;grid-template-columns:1fr 1fr 1.25fr!important;gap:12px!important;
+    & > div {min-width:0!important}
+  }
+  & .vs-mod-toolbar {flex-wrap:wrap!important;gap:8px!important;padding:10px 14px!important;align-items:center!important}
+  & .vs-mod-toolbar > [role=group] {border-radius:20px!important;padding:3px!important}
+  & .vs-mod-toolbar > div:has(> input) {flex:1 1 218px!important}
+  & .vs-mod-body div:has(> span[role=presentation] + input) {
+    display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;
+    max-width:100%!important;height:36px!important;box-sizing:border-box!important;padding:0 12px!important;
+    border:1px solid var(--mod-edge)!important;border-radius:20px!important;
+    background:var(--mod-panel)!important;box-shadow:none!important;
+    &:focus-within {outline:2px solid var(--mod-accent)!important}
+    & > input {
+      flex:1 1 0%!important;min-width:0!important;min-height:0!important;height:100%!important;
+      padding:0!important;border:0!important;background:transparent!important;outline:0!important;box-shadow:none!important;
+    }
+  }
+  & .vs-mod-body div:has(> select) {
+    background:none!important;box-shadow:none!important;border:0!important;height:36px!important;max-width:100%;
+    & > select {height:100%!important;width:100%!important;appearance:none!important}
+  }
+  & .vs-mod-panel {min-width:0!important;max-width:100%!important;box-sizing:border-box}
+  & .vs-mod-table {table-layout:fixed!important;min-width:830px!important}
+  & .vs-mod-table :is(th,td) {
+    padding-inline:8px!important;white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box;
+    font-size:12px!important;
+  }
+  & .vs-mod-table th {width:12%!important;font-size:10px!important}
+  & .vs-mod-table th:first-child {width:104px!important}
+  & .vs-mod-table th:last-child {width:42px!important}
+  & .vs-mod-table th:nth-last-child(2) {width:78px!important}
+  & .vs-mod-table td :is(span,code,a) {white-space:normal!important;overflow-wrap:anywhere!important;max-width:100%;min-width:0}
+  & .vs-mod-table td code {white-space:pre-wrap!important}
+  & .vs-mod-table td:first-child {font-size:11px!important}
+  &[data-vs-moderation=audit-log] th:nth-child(6),
+  &[data-vs-moderation=game-commands] th:nth-child(4) {width:auto!important}
+  &[data-vs-moderation=audit-log] th:nth-child(2) {width:125px!important}
+  &[data-vs-moderation=game-commands] th:nth-child(6) {width:102px!important}
+  @container(max-width:630px) {
+    & .vs-mod-body > div:has(> div > label) {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    & .vs-mod-body > div:has(> div > label) > div:last-child {grid-column:1/-1}
+    & .vs-mod-toolbar > div:has(> input) {flex-basis:100%!important}
   }
 }
