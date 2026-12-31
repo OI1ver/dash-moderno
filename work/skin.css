@@ -2325,7 +2325,7 @@ html.vs-enabled main:is([data-vs-moderation=audit-log],[data-vs-moderation=game-
     border:1px solid color-mix(in srgb,var(--mod-accent) 42%,transparent)!important;box-shadow:none!important;
   }
   & .vs-mod-body > div:first-child > div {display:flex!important;flex-wrap:wrap!important;gap:6px!important}
-  & .vs-mod-body > div:has(> div > label) {
+  &[data-vs-moderation=game-commands] .vs-mod-body > div:not(.vs-mod-panel):has(> div > label + div > input):has(> div > label + div > select) {
     display:grid!important;grid-template-columns:1fr 1fr 1.25fr!important;gap:12px!important;
     & > div {min-width:0!important}
   }
@@ -2365,8 +2365,8 @@ html.vs-enabled main:is([data-vs-moderation=audit-log],[data-vs-moderation=game-
   &[data-vs-moderation=audit-log] th:nth-child(2) {width:125px!important}
   &[data-vs-moderation=game-commands] th:nth-child(6) {width:102px!important}
   @container(max-width:630px) {
-    & .vs-mod-body > div:has(> div > label) {grid-template-columns:repeat(2,minmax(0,1fr))!important}
-    & .vs-mod-body > div:has(> div > label) > div:last-child {grid-column:1/-1}
+    &[data-vs-moderation=game-commands] .vs-mod-body > div:not(.vs-mod-panel):has(> div > label + div > input):has(> div > label + div > select) {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    &[data-vs-moderation=game-commands] .vs-mod-body > div:not(.vs-mod-panel):has(> div > label + div > input):has(> div > label + div > select) > div:last-child {grid-column:1/-1}
     & .vs-mod-toolbar > div:has(> input) {flex-basis:100%!important}
   }
 }
