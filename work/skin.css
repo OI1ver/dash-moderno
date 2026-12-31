@@ -2410,6 +2410,52 @@ html.vs-enabled main.vs-issue {
   }
   & form > aside {top:88px!important;border-color:color-mix(in srgb,var(--vs-color-04df76) 30%,var(--issue-edge))!important}
   & aside > div:first-child {background:color-mix(in srgb,var(--vs-color-04df76) 6%,transparent)!important;padding:14px 16px!important}
+  /* Match inner controls without replacing native controls or validation. */
+  & > div:first-child div:has(> h1) + div > span,
+  & form > aside > div:nth-child(2) > div:nth-child(3) > span,
+  & form section:first-child > div:first-child > span:last-child {
+    border-radius:999px!important;padding:5px 10px!important;
+  }
+  & section:first-child > div:first-child > span:first-child > span:first-child {
+    border-color:var(--issue-edge)!important;
+    background:color-mix(in srgb,var(--vs-color-04df76) 10%,var(--vs-color-101116))!important;
+    color:var(--vs-color-04df76)!important;
+  }
+  & section:first-child > div:has(> div > label) > div > label + div:has(> span[role=presentation]):not(:has(select,input)) {
+    height:auto!important;min-height:38px!important;box-sizing:border-box;
+    padding:7px 13px!important;border-radius:19px!important;border:1px solid var(--issue-edge)!important;
+    background:var(--vs-color-222430)!important;color:var(--vs-color-979bad)!important;
+  }
+  & form section input[type=checkbox] {border-radius:5px!important}
+  & form section:has(> div > span > input[type=checkbox]:checked) {
+    border-color:var(--warning-border,var(--issue-edge))!important;
+  }
+  & section [role=group] > div:has(> input[type=file]) {
+    border-radius:14px!important;padding:14px!important;background:var(--vs-color-101116)!important;
+    border:1px dashed var(--vs-color-979bad)!important;flex-wrap:wrap!important;
+    & > div:has(> button) {display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+    & button {min-height:34px!important;flex:1 1 140px;justify-content:center!important}
+  }
+  & form section input:is([type=text],[type=search]) {
+    box-sizing:border-box;max-width:100%;min-width:0;
+  }
+  & form aside > div:nth-child(2) > div:last-child:has(> div + div) {
+    border-radius:12px!important;padding:11px 13px!important;border:1px solid var(--issue-edge)!important;
+    background:var(--vs-color-101116)!important;
+    & > div:last-child {margin-top:5px!important;line-height:1.45!important;white-space:pre-wrap}
+  }
+  & form aside > div:has(> div > span + div strong) {
+    margin:0 13px 10px!important;padding:10px 12px!important;border-radius:12px!important;
+  }
+  & form aside > div:has(> div > ol) {padding:12px!important}
+  & form aside ol > li > div {column-gap:6px!important;font-size:12px!important}
+  & form aside > div:last-child div:has(> button[type=submit]) {
+    display:flex!important;gap:8px!important;flex-wrap:wrap!important;
+    & > button {justify-content:center!important;flex:1 1 78px;min-width:0}
+    & > button[type=submit] {flex:2 1 145px}
+    & > button[type=submit]:enabled {background:#b82440!important;color:white!important;border-color:transparent!important}
+    & > button[type=submit]:disabled {cursor:not-allowed!important}
+  }
   & aside ol {gap:5px!important}
   & aside ol > li {border-radius:9px!important;padding:6px 8px!important}
   & aside ol > li > div {flex-wrap:wrap!important;row-gap:4px!important}
